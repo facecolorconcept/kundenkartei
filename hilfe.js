@@ -180,7 +180,26 @@
       'Oben wählst du den <b>Zeitraum</b>. Die Kacheln zeigen Umsatz und Schnitt pro Behandlung, die Balken die letzten zwölf Monate.',
       '<b>Je Behandlung</b>: Ein Tipp auf eine Zeile filtert die Liste darunter. In der Liste sortierst du per Tipp auf die Überschrift, oben suchst du nach Namen.',
       'Offene <b>Anzahlungen</b> aus dem Kalender stehen oben als Hinweis.'
-    ], tipp: 'Die Übersicht ersetzt keine Buchhaltung. Rechnungen und Kasse laufen weiter über SumUp und Lexware.' },
+    ], tipp: 'Die Übersicht rechnet mit den Preisen aus den Bögen. Was wirklich bezahlt wurde, steht im Bereich Rechnungen unter „Für die Steuer“.' },
+    { id: 'rechnungen', t: 'Rechnungen', k: 'Schreiben, senden, Zahlung abhaken', s: [
+      '<b>Am schnellsten aus der Akte</b>: Nach dem Speichern des Bogens steht in der Akte unter <b>Rechnungen</b> „hat noch keine Rechnung“. Ein Tipp auf <b>Rechnung schreiben</b>, und Kundin, Leistung, Datum und Preis aus dem Bogen sind schon drin.',
+      'Ohne Akte: Bereich <b>Rechnungen</b>, Kachel <b>Neue Rechnung</b>, Namen eintippen und die Kundin antippen.',
+      '<b>Leistung</b>: Oben die Gruppe wählen (PMU, Brauen & Wimpern, Waxing) und die Kachel antippen. Zweimal tippen heißt Menge 2. Preis und Text kannst du in der Zeile ändern, zum Beispiel für das Model-Special.',
+      '<b>Schon bezahlt?</b> Hat die Kundin mit Karte über SumUp gezahlt, bleibt „Ja, mit Karte (SumUp)“ markiert. Zahlt sie später per Überweisung, tippst du „Nein, noch offen“: Dann stehen deine Bankdaten auf dem PDF.',
+      '<b>Abschließen</b> (zweimal tippen): Die Rechnung bekommt ihre Nummer, zum Beispiel RE-2026-001, und liegt als PDF in Drive unter <b>Rechnungen</b>. Danach lässt sie sich nicht mehr ändern. Unten steht, was noch fehlt.',
+      '<b>Per Mail</b>: Gleich danach fragt die Kartei, ob die Rechnung an die Kundin gehen soll. Text prüfen, <b>Senden</b>. Absender ist info@facecolorconcept.de.',
+      '<b>Überweisung eingegangen</b>: Rechnung antippen, unter „Zahlung eingegangen?“ das Datum wählen und <b>Überweisung</b> antippen.',
+      '<b>SumUp abgleichen</b> (einmal im Monat): In SumUp die Transaktionen als CSV herunterladen, hier auswählen, <b>Alle abhaken</b>. Zahlungen ohne Rechnung stehen darunter, mit einem Tipp schreibst du die fehlende Rechnung.',
+      '<b>Fehler auf der Rechnung</b>: Rechnung antippen, ganz unten <b>Stornieren</b>. Die Kartei schreibt eine Stornorechnung mit eigener Nummer. Danach eine neue, richtige Rechnung schreiben.',
+      '<b>Für die Steuer</b>: Zeitraum wählen, <b>Liste herunterladen</b>. Die Tabelle zeigt alle Rechnungen mit Betrag, Bezahlt am, Zahlart und SumUp-Code.'
+    ], faq: [
+      ['Was muss einmal eingerichtet werden?', 'Unter Einstellungen deine Steuernummer und deine Bankverbindung. Ab 250 € muss die Steuernummer auf der Rechnung stehen, ebenso die Anschrift der Kundin. Die Kartei lässt dich vorher nicht abschließen.'],
+      ['Warum steht keine Umsatzsteuer drauf?', 'Als Kleinunternehmerin nach § 19 UStG berechnest du keine Umsatzsteuer. Der Satz „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ steht automatisch auf jeder Rechnung.'],
+      ['Warum kann ich keine Barzahlung eintragen?', 'Ein Programm, das Barzahlungen aufzeichnet, kann als elektronische Kasse gelten. Dann wäre eine zertifizierte Sicherheitseinrichtung (TSE) nötig. Bargeld bitte weiter wie bisher getrennt aufschreiben, bis das mit einer Steuerberatung geklärt ist.'],
+      ['Kann ich eine Rechnung löschen?', 'Entwürfe ja, abgeschlossene Rechnungen nie. Das schreibt das Finanzamt so vor. Fehler korrigierst du mit Stornieren.'],
+      ['Wie lange muss ich Rechnungen aufheben?', 'Acht Jahre, gezählt ab Ende des Jahres, in dem die Rechnung geschrieben wurde. Die PDFs liegen in Drive und sind in deiner Sicherung enthalten.'],
+      ['Was passiert mit den alten Rechnungen aus Lexware?', 'Die bleiben in Lexware bzw. als PDF-Export bei dir. Nimm hier ein anderes Kürzel als in Lexware (zum Beispiel FCC-), dann gibt es keine Nummer doppelt.']
+    ], tipp: 'Die Kartei ersetzt das Rechnungsschreiben. Die Steuererklärung und ein Kassenbuch für Bargeld macht sie nicht. Lass den Ablauf einmal von einer Steuerberatung anschauen, bevor du Lexware kündigst.' },
     { id: 'admin', t: 'Administration', k: 'Material, Mail-Texte, Sicherung', s: [
       'Tippe auf <b>Administration</b> (am iPhone unten ganz rechts, am Notebook in der Leiste links). Drei Kacheln: <b>Sicherung</b>, <b>Material</b> und <b>Mail-Texte</b>.',
       '<b>Material</b>: Oben zwischen Pigmente, Geräte und Nadeln & Module wechseln. <b>+ Pigment</b> öffnet das Formular: Name, Marke, Farbe, Bereich, Charge und Haltbar bis. Pro Flasche mit eigener Charge ein Eintrag.',

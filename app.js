@@ -213,7 +213,7 @@
   async function startApp() {
     await Store.start();
     // Material und Einstellungen aus „Administration“ im Hintergrund laden (Bogen, Übersicht)
-    Promise.all([FCC.materialLaden ? FCC.materialLaden() : null, FCC.einstellungenLaden ? FCC.einstellungenLaden() : null])
+    Promise.all([FCC.materialLaden ? FCC.materialLaden() : null, FCC.einstellungenLaden ? FCC.einstellungenLaden() : null, FCC.rechnungenLaden ? FCC.rechnungenLaden() : null])
       .then(() => { if (FCC.current && FCC.current() === 'uebersicht' && FCC.renderUebersicht) FCC.renderUebersicht(); }).catch(() => {});
     $('#login').hidden = true;
     $('#app').hidden = false;
@@ -388,6 +388,7 @@
             <button class="btn ghost small" data-open="${esc(b.id)}">Ansehen</button></li>`;
         }).join('')}</ul>` : '<p class="empty">Noch keine Behandlung. Wähle oben die Behandlung aus.</p>'}
       </div>
+      <div id="reSlot"></div>
       <div class="panel card">
         <div class="row between"><h2>Notizen</h2><span class="label">${c.notizen.length} ${c.notizen.length === 1 ? 'Notiz' : 'Notizen'}</span></div>
         <div class="field" style="margin-top:10px"><label for="noteText">Neue Notiz</label><textarea id="noteText" rows="2" placeholder="z. B. Termin verschoben"></textarea></div>
@@ -405,6 +406,7 @@
       </div>`;
     $('#backBtn').onclick = back;
     if (FCC.aufgabenKarte) FCC.aufgabenKarte($('#aufgSlot'), { kunde: c });
+    if (FCC.rechnungKarte) FCC.rechnungKarte(c, $('#reSlot'));
     const browsU = { toast, busy, rerender: render };
     if (FCC.browsCard && (c.brows || []).length) FCC.browsCard(c, $('#browsSlot'), browsU);
     else if (FCC.browsCard) {

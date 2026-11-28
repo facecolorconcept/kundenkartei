@@ -1104,6 +1104,8 @@
     finally { if (btn) { btn.disabled = false; btn.textContent = alt; } }
   }
   FCC.formPdf = pdfBauen; // für Tests
+  // Baukasten für andere PDFs im gleichen Design (z. B. Rechnungen in rechnung.js)
+  FCC.pdfKit = { breite, hex, briefkopf, S, farben: { BRONZE, GOLD, INK, GRAU, LINIE, ZART } };
 
   // ---------- Formular per E-Mail an die Kundin (über Gmail, Absender = angemeldetes Konto) ----------
   async function mailFenster(c, rec, u) {

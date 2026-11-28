@@ -249,7 +249,7 @@
   function renderList() {
     const qy = $('#search').value.toLowerCase().trim();
     const all = showArchiv ? Store.list(true).filter(e => e.archiv) : Store.list();
-    const SF = { alle: () => true, offen: c => !c.nurKontakt && (c.b || []).length > 0 && !((c.ew || {}).daten === 1 && (c.ew || {}).beh === 1), web: c => (c.ew || {}).web === 1, mail: c => (c.ew || {}).mail === 1 };
+    const SF = { alle: () => true, offen: c => !c.nurKontakt && (c.b || []).length > 0 && !((c.ew || {}).daten === 1 && (c.ew || {}).beh === 1), web: c => (c.ew || {}).web === 1, mail: c => (c.ew || {}).mail === 1, news: c => (c.ew || {}).news === 1 };
     const sfTest = SF[schnellFilter] || SF.alle;
     renderSchnellFilter(all, SF);
     const list = all.filter(c => sfTest(c) && (!listFilter || listFilter.test(c)) && ((c.vorname || '') + ' ' + (c.nachname || '') + ' ' + (c.telefon || '') + ' ' + (c.instagram ? '@' + c.instagram : '')).toLowerCase().includes(qy))
@@ -257,6 +257,16 @@
         ? (a, b) => ((b.letzte && b.letzte.datum) || '').localeCompare((a.letzte && a.letzte.datum) || '')
         : (a, b) => (a.nachname || '').localeCompare(b.nachname || '', 'de'));
     renderFilterChip(list.length);
+    // Massenaktion: die gerade gezeigte Liste als Aktion im Marketing anschreiben
+    let ma = document.getElementById('listeAktion');
+    if (!ma && FCC.aktionFuerListe) { ma = document.createElement('button'); ma.id = 'listeAktion'; ma.type = 'button'; ma.className = 'btn ghost small'; ma.style.alignSelf = 'flex-start'; $('#search').before(ma); }
+    if (ma) {
+      const sfName = { alle: '', offen: 'Einwilligung offen', web: 'Darf gepostet werden', mail: 'Mail-Erinnerung erlaubt', news: 'Angebote erlaubt' }[schnellFilter] || '';
+      const label = [listFilter && listFilter.label, sfName, $('#search').value.trim() && 'Suche „' + $('#search').value.trim() + '“'].filter(Boolean).join(', ') || 'alle Kundinnen';
+      ma.hidden = showArchiv || !list.length;
+      ma.textContent = `Aktion für diese ${list.length} ${list.length === 1 ? 'Kundin' : 'Kundinnen'} starten`;
+      ma.onclick = () => FCC.aktionFuerListe(list.filter(x => !x.nurKontakt).map(x => x.id), label);
+    }
     $('#count').textContent = showArchiv ? all.length + ' im Archiv' : all.length + (all.length === 1 ? ' Kundin' : ' Kundinnen');
     // Knopf zum Archiv unter der Liste
     let ab = document.getElementById('archivBtn');
@@ -402,17 +412,21 @@
           ${c.dokumente.filter(d => !d.formular).length ? `<ul class="docs">${c.dokumente.filter(d => !d.formular).map(d => `<li><span>${esc(d.name)}<br><span class="cmeta">${fmt(d.datum)}</span></span>${safeUrl(d.link) ? `<a class="mini" href="${esc(safeUrl(d.link))}" target="_blank" rel="noopener">In Drive öffnen</a>` : ''}</li>`).join('')}</ul>` : ((c.formulare || []).length ? '' : '<p class="cmeta">Hier landen unterschriebene Formulare, Rechnungen und ältere Papier-Formulare.</p>')}
           <div class="aktefuss"><button class="btn ghost small" id="auskunftBtn" title="Alle gespeicherten Angaben zur Kundin als PDF, z. B. wenn sie nach DSGVO Auskunft verlangt">Datenauskunft (PDF)</button><button class="btn ghost small" id="archBtn">${c.archiviert ? 'Akte wiederherstellen' : 'Akte archivieren'}</button></div>
         </div>
+      <div id="mkSlot"></div>
       <div id="browsSlot"></div>
       </div>`;
     $('#backBtn').onclick = back;
     if (FCC.aufgabenKarte) FCC.aufgabenKarte($('#aufgSlot'), { kunde: c });
     if (FCC.rechnungKarte) FCC.rechnungKarte(c, $('#reSlot'));
     const browsU = { toast, busy, rerender: render };
+    const browsStart = () => { FCC.browsCard(c, $('#browsSlot'), browsU); const n = $('#browsNew'); if (n) n.click(); };
     if (FCC.browsCard && (c.brows || []).length) FCC.browsCard(c, $('#browsSlot'), browsU);
-    else if (FCC.browsCard) {
+    else if (FCC.browsCard && !FCC.marketingKarte) {
       $('#browsSlot').innerHTML = '<button class="btn ghost small" id="browsStart" style="align-self:flex-start">+ Brauen-Folge</button>';
-      $('#browsStart').onclick = () => { FCC.browsCard(c, $('#browsSlot'), browsU); const n = $('#browsNew'); if (n) n.click(); };
+      $('#browsStart').onclick = browsStart;
     }
+    // Marketing in der Akte: Aktion für diese Kundin, Gutschein, Freundinnen-Karte, Brauen-Folge
+    if (FCC.marketingKarte) FCC.marketingKarte(c, $('#mkSlot'), { brows: () => { if (FCC.browsCard) { if ((c.brows || []).length) { const n = $('#browsNew'); if (n) n.click(); $('#browsSlot').scrollIntoView({ behavior: 'smooth' }); } else browsStart(); } } });
     const formU = { toast, busy, rerender: render, neueBehandlung: art => openTreatmentSheet(c, art, null) };
     if (FCC.formCard) FCC.formCard(c, $('#formSlot'), formU);
     if (FCC.formListe) FCC.formListe(c, $('#foListe'), formU);
@@ -539,8 +553,8 @@
     if (ewOffen && e[ewOffen]) {
       const x = FCC.einwilligungTypen.find(t => t.k === ewOffen), o = e[ewOffen];
       const txt = o.v === true ? `Erteilt: ${o.quelle}${o.datum ? ', ' + fmt(o.datum) : ''}.` : o.v === false ? (o.widerruf ? `${o.quelle}.` : `Abgelehnt: ${o.quelle}${o.datum ? ', ' + fmt(o.datum) : ''}.`) : 'Noch keine Angabe in einem unterschriebenen Formular.';
-      const knopf = (ewOffen === 'web' || ewOffen === 'mail') && o.v === true ? `<button type="button" class="btn ghost small" id="ewWider">Widerruf eintragen</button>`
-        : ewOffen === 'mail' && o.v !== true ? `<button type="button" class="btn small" id="ewHolen">Einwilligung einholen</button>`
+      const knopf = (ewOffen === 'web' || ewOffen === 'mail' || ewOffen === 'news') && o.v === true ? `<button type="button" class="btn ghost small" id="ewWider">Widerruf eintragen</button>`
+        : (ewOffen === 'mail' || ewOffen === 'news') && o.v !== true ? `<button type="button" class="btn small" id="ewHolen">Einwilligung einholen</button>`
         : o.widerruf ? `<button type="button" class="btn ghost small" id="ewWiderWeg">Widerruf zurücknehmen</button>` : '';
       det = `<div class="banner ew-det"><span><b>${esc(x.lang)}</b><br>${esc(txt)}</span>${knopf}</div>`;
     }
@@ -557,7 +571,7 @@
     const ww = $('#ewWiderWeg');
     if (ww) ww.onclick = e => busy(e.currentTarget, 'Speichert …', async () => { delete (c.widerrufe || {})[ewOffen]; await Store.save(c); render(); toast('Widerruf entfernt'); }).catch(() => {});
     const ho = $('#ewHolen');
-    if (ho) ho.onclick = () => FCC.formStart && FCC.formStart(c, 'service', { u: { rerender: render } });
+    if (ho) ho.onclick = () => FCC.formStart && FCC.formStart(c, ewOffen === 'news' ? 'angebote' : 'service', { u: { rerender: render } });
   }
 
   // ---------- Kundin anlegen/ändern ----------
@@ -954,7 +968,7 @@
   function renderSchnellFilter(all, SF) {
     let el = document.getElementById('schnellFilter');
     if (!el) { el = document.createElement('div'); el.id = 'schnellFilter'; el.className = 'chips sf-chips'; $('#search').after(el); }
-    const L = [['alle', 'Alle'], ['offen', 'Einwilligung offen'], ['web', 'Darf gepostet werden'], ['mail', 'Mail-Erinnerung erlaubt']];
+    const L = [['alle', 'Alle'], ['offen', 'Einwilligung offen'], ['web', 'Darf gepostet werden'], ['mail', 'Mail-Erinnerung erlaubt'], ['news', 'Angebote erlaubt']];
     el.hidden = showArchiv;
     el.innerHTML = L.map(([k, l]) => { const n = all.filter(SF[k]).length; return `<button type="button" class="chip ${schnellFilter === k ? 'on' : ''}" data-sf="${k}" aria-pressed="${schnellFilter === k}">${esc(l)}${k === 'alle' ? '' : ' · ' + n}</button>`; }).join('');
     el.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { schnellFilter = b.dataset.sf; renderList(); });

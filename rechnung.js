@@ -43,13 +43,15 @@
   ].map(([g, name, preis], i) => ({ id: 'l' + (i + 1), g, name, preis }));
   const GRUPPEN = ['PMU', 'Brauen & Wimpern', 'Waxing', 'Sonstiges'];
   const ZAHLARTEN = ['Karte (SumUp)', 'Überweisung'];
-  const EINST = { praefix: 'RE-', ziel: 14, steuernr: '', inhaber: C.INHABERIN_NAME || 'Katharina Perschka', iban: '', bic: '', bank: '', leistungen: PREISE, seit: '' };
+  const EINST = { praefix: 'RE-', ziel: 0, steuernr: '', inhaber: C.INHABERIN_NAME || 'Katharina Perschka', iban: '', bic: '', bank: '', leistungen: PREISE, seit: '' };
 
   // ---------- Daten ----------
   let D = null;
   const normal = o => {
     o = o && typeof o === 'object' ? o : {};
     o.einst = Object.assign(JSON.parse(JSON.stringify(EINST)), o.einst || {});
+    // Früherer Standard waren 14 Tage; seit 28.11.2026 sind Rechnungen sofort fällig (Katis Wunsch)
+    if (o.einst.zielV !== 2) { o.einst.ziel = 0; o.einst.zielV = 2; }
     o.liste = Array.isArray(o.liste) ? o.liste : [];
     o.sumup = o.sumup && typeof o.sumup === 'object' ? o.sumup : {};
     return o;
@@ -74,13 +76,16 @@
 
   // ---------- Rechnen und Status ----------
   const summe = pos => rund((pos || []).reduce((a, p) => a + (zahl(p.menge) || 0) * (zahl(p.preis) || 0), 0));
-  const faellig = r => plusTage(r.datum || heute(), zahl(r.ziel) != null ? zahl(r.ziel) : 14);
+  const zielTage = r => zahl(r.ziel) != null ? zahl(r.ziel) : 0;
+  const faellig = r => plusTage(r.datum || heute(), zielTage(r));
+  // „überfällig“ zeigt die Kartei bei sofort fälligen Rechnungen erst nach 14 Tagen an (Zeit für Überweisungen)
+  const mahnAb = r => zielTage(r) > 0 ? faellig(r) : plusTage(r.datum || heute(), 14);
   function status(r) {
     if (r.typ === 'storno') return 'storno';
     if (!r.nr) return 'entwurf';
     if (r.storniert) return 'storniert';
     if (r.bezahlt) return 'bezahlt';
-    return faellig(r) < heute() ? 'ueberfaellig' : 'offen';
+    return mahnAb(r) < heute() ? 'ueberfaellig' : 'offen';
   }
   const STATUS = { entwurf: ['Entwurf', ''], offen: ['offen', 'warn'], ueberfaellig: ['überfällig', 'bad'], bezahlt: ['bezahlt', 'ok'], storniert: ['storniert', ''], storno: ['Storno', ''] };
   const pill = r => { const [l, k] = STATUS[status(r)]; return `<span class="pill ${k}">${esc(l)}</span>`; };
@@ -112,7 +117,7 @@
       if (!k.strasse || !k.plz || !k.ort) f.push('Anschrift der Kundin (Pflicht ab 250 €)');
       if (!D.einst.steuernr) f.push('deine Steuernummer (Pflicht ab 250 €, unter Einstellungen)');
     }
-    if (summe(r.pos) <= 0) f.push('Betrag über 0 €');
+    if (summe(r.pos) < 0 || (summe(r.pos) === 0 && !r.gutschein)) f.push('Betrag über 0 €');
     return f;
   }
 
@@ -124,7 +129,8 @@
   };
   const zahlungsText = r => r.typ === 'storno' ? 'Der Betrag wird verrechnet oder zurückgezahlt.'
     : r.bezahlt ? `Betrag am ${fmt(r.bezahlt.datum)} per ${r.bezahlt.art} erhalten. Vielen Dank!`
-    : `Bitte überweise den Betrag bis ${fmt(faellig(r))} mit der Rechnungsnummer ${r.nr} als Verwendungszweck.`;
+    : zielTage(r) > 0 ? `Bitte überweise den Betrag bis ${fmt(faellig(r))} mit der Rechnungsnummer ${r.nr} als Verwendungszweck.`
+    : `Der Betrag ist sofort fällig. Bitte überweise ihn mit der Rechnungsnummer ${r.nr} als Verwendungszweck. Geht innerhalb von 30 Tagen nach Zugang dieser Rechnung keine Zahlung ein, kommst du ohne weitere Mahnung in Zahlungsverzug.`;
 
   // ---------- PDF im Design von Facecolorconcept ----------
   async function pdfBauen(r) {
@@ -149,7 +155,7 @@
     // Rechnungsangaben rechts
     const info = [[storno ? 'Storno-Nr.' : 'Rechnungsnummer', r.nr], [storno ? 'Datum' : 'Rechnungsdatum', fmt(r.datum)], ['Leistungsdatum', fmt(r.leistungsdatum)]];
     if (storno) info.push(['zur Rechnung', r.stornoVonNr || '']);
-    else if (!r.bezahlt) info.push(['Zahlbar bis', fmt(faellig(r))]);
+    else if (!r.bezahlt) info.push(zielTage(r) > 0 ? ['Zahlbar bis', fmt(faellig(r))] : ['Fällig', 'sofort']);
     let yi = y;
     info.forEach(([a, b]) => { t(R - 190, yi, a, 8.5, 0, F.GRAU); t(R, yi, b, 9.5, 1, F.INK, true); yi -= 15; });
     y = Math.min(ya, yi) - 34;
@@ -224,6 +230,9 @@
   }
   const pdfName = r => `${r.nr}_${dateiname((r.kunde || {}).name)}.pdf`;
   FCC.rechnungPdf = pdfBauen; // für Tests
+  // Für andere Module (Marketing): Rechnung mit Vorlage öffnen, Preisliste lesen
+  FCC.rechnungNeu = v => bearbeiten(v);
+  FCC.rechnungLeistungen = () => (D ? D.einst.leistungen : PREISE);
 
   async function pdfAblegen(r) {
     if (demo() || !Store.folder || !Store.upload) return;
@@ -251,7 +260,7 @@
       let x = finde(entwurf.id);
       if (!x) { x = entwurf; D.liste.push(x); } else Object.assign(x, entwurf);
       if (x.nr) throw new Error('Diese Rechnung ist schon abgeschlossen.');
-      x.datum = heute(); x.nr = naechsteNr(x.datum.slice(0, 4)); x.ziel = zahl(D.einst.ziel) != null ? zahl(D.einst.ziel) : 14;
+      x.datum = heute(); x.nr = naechsteNr(x.datum.slice(0, 4)); x.ziel = zahl(D.einst.ziel) != null ? zahl(D.einst.ziel) : 0;
       x.pos = x.pos.map(p => ({ text: String(p.text).trim(), menge: zahl(p.menge), preis: rund(zahl(p.preis)) }));
       x.summe = summe(x.pos); x.studio = studioJetzt(); x.pdfZahlung = zahlungsText(x);
       x.hash = await pruefsumme(x);
@@ -405,6 +414,8 @@
           <div class="grid2"><div class="field"><label for="reLd">Datum der Behandlung</label><input id="reLd" type="date" value="${esc(r.leistungsdatum)}"></div></div>
           <span class="flabel" style="margin-top:12px">Schon bezahlt?</span>
           <div class="chips">${ZAHLARTEN.map(z => `<button type="button" class="chip ${r.zahlart === z ? 'on' : ''}" data-za="${esc(z)}" aria-pressed="${r.zahlart === z}">${r.zahlart === z ? '✓ ' : ''}${z === 'Überweisung' ? 'Ja, schon überwiesen' : 'Ja, mit ' + esc(z)}</button>`).join('')}<button type="button" class="chip ${!r.zahlart ? 'on' : ''}" data-za="" aria-pressed="${!r.zahlart}">${!r.zahlart ? '✓ ' : ''}Nein, noch offen</button></div>
+          ${FCC.gutscheinPruefen ? (r.gutschein ? `<div class="banner"><span>Gutschein <b>${esc(r.gutschein.nr)}</b> eingelöst: ${esc(eur(r.gutschein.betrag))}</span><button type="button" class="btn ghost small" id="reGsWeg">Entfernen</button></div>`
+            : r.gutscheinVerkauf ? '' : `<div class="row" style="margin-top:12px"><div class="field" style="flex:0 1 200px"><label for="reGs">Gutschein einlösen</label><input id="reGs" placeholder="z. B. G-2026-001" autocomplete="off"></div><button type="button" class="btn ghost small" id="reGsOk" style="align-self:flex-end">Einlösen</button></div>`) : ''}
         </div>
         <div class="wrap sec re-summe"><span>Gesamtbetrag</span><b>${esc(eur(sum))}</b></div>
         <div class="wrap"><p class="cmeta" style="margin:12px 0 0">${fe.length ? 'Zum Abschließen fehlt noch: ' + esc(fe.join(', ')) + '.' : 'Alles da. Beim Abschließen bekommt die Rechnung ihre Nummer und lässt sich danach nicht mehr ändern, nur stornieren.'}</p></div>`;
@@ -426,6 +437,19 @@
       s.$('#reFrei').onclick = () => { r.pos.push({ text: '', menge: 1, preis: '' }); zeichnen(); const l = s.$$('[data-f="text"]'); if (l.length) l[l.length - 1].focus(); };
       s.$('#reLd').onchange = e => { r.leistungsdatum = e.target.value; zeichnen(); };
       s.$$('[data-za]').forEach(b => b.onclick = () => { r.zahlart = b.dataset.za; zeichnen(); });
+      const gw = s.$('#reGsWeg'); if (gw) gw.onclick = () => { r.pos = r.pos.filter(p => !p.gs); delete r.gutschein; zeichnen(); };
+      const gk = s.$('#reGsOk'); if (gk) gk.onclick = async () => {
+        const nr = s.$('#reGs').value.trim(); if (!nr) { toast('Bitte die Gutschein-Nummer eintragen.'); return; }
+        gk.disabled = true;
+        try {
+          const g = await FCC.gutscheinPruefen(nr); if (!g.ok) throw new Error(g.grund);
+          const offen = summe(r.pos.filter(p => !p.gs)); if (offen <= 0) throw new Error('Trag zuerst die Leistung ein.');
+          const betrag = rund(Math.min(g.rest, offen));
+          r.gutschein = { nr: g.nr, betrag }; r.pos.push({ text: `Gutschein ${g.nr} eingelöst`, menge: 1, preis: -betrag, gs: 1 });
+          if (betrag >= offen) r.zahlart = '';
+          toast(`${eur(betrag)} vom Gutschein abgezogen${g.rest > betrag ? ', Rest auf dem Gutschein: ' + eur(g.rest - betrag) : ''}`, true); zeichnen();
+        } catch (e) { toast(e.message, true); gk.disabled = false; }
+      };
     }
     // Anschrift und E-Mail in die Akte übernehmen, wenn sie dort noch fehlten
     async function akteErgaenzen() {
@@ -434,7 +458,7 @@
       ['strasse', 'plz', 'ort', 'email'].forEach(k => { if (!akte[k] && r.kunde[k]) { akte[k] = r.kunde[k]; neu = true; } });
       if (neu) { try { await Store.save(akte); } catch (e) { console.warn(e); } }
     }
-    const vorbereiten = () => { r.pos = r.pos.filter(p => String(p.text || '').trim() || zahl(p.preis)); r.bezahlt = r.zahlart ? { art: r.zahlart, datum: r.leistungsdatum > heute() ? heute() : r.leistungsdatum, ...(r.sumup ? { sumup: r.sumup } : {}) } : null; if (!r.bezahlt) delete r.bezahlt; };
+    const vorbereiten = () => { r.pos = r.pos.filter(p => String(p.text || '').trim() || zahl(p.preis)); const tag = r.leistungsdatum > heute() ? heute() : r.leistungsdatum; r.bezahlt = r.zahlart ? { art: r.zahlart, datum: tag, ...(r.sumup ? { sumup: r.sumup } : {}) } : (r.gutschein && summe(r.pos) === 0 ? { art: 'Gutschein', datum: tag } : null); if (!r.bezahlt) delete r.bezahlt; };
     s.$('#reEntwurf').onclick = async e => {
       const b = e.currentTarget; b.disabled = true;
       try { vorbereiten(); if (!r.kunde.name && !r.pos.length) throw new Error('Leerer Entwurf, nichts zu speichern.'); r.log = (r.log || []).concat({ zeit: jetzt(), was: 'Entwurf gespeichert' }); await entwurfSpeichern(r); await akteErgaenzen(); s.zu(); toast('Entwurf gespeichert'); nachAenderung(); }
@@ -443,7 +467,10 @@
     zweiTipps(s.$('#reFertig'), 'Wirklich abschließen?', async () => {
       vorbereiten();
       const f = fehlt(r); if (f.length) { zeichnen(); throw new Error('Es fehlt noch: ' + f.join(', ') + '.'); }
+      if (r.gutschein) { const g = await FCC.gutscheinPruefen(r.gutschein.nr); if (!g.ok || g.rest + 0.001 < r.gutschein.betrag) throw new Error('Gutschein ' + r.gutschein.nr + ': ' + (g.ok ? 'nur noch ' + eur(g.rest) + ' übrig.' : g.grund)); }
       const fertig = await abschliessen(r);
+      if (fertig.gutschein && FCC.gutscheinEinloesen) { try { await FCC.gutscheinEinloesen(fertig.gutschein.nr, fertig.gutschein.betrag, fertig.nr); } catch (e) { toast('Rechnung fertig, aber der Gutschein wurde nicht abgebucht: ' + e.message + ' Bitte im Marketing von Hand einlösen.', true); } }
+      if (fertig.gutscheinVerkauf && FCC.gutscheinVerkauft) { try { await FCC.gutscheinVerkauft(fertig.gutscheinVerkauf, fertig.nr, fertig.bezahlt); } catch (e) { console.warn(e); } }
       if (fertig.bezahlt && fertig.bezahlt.sumup) await aendern(() => { D.sumup[fertig.bezahlt.sumup] = Object.assign(D.sumup[fertig.bezahlt.sumup] || {}, { rid: fertig.id }); });
       await akteErgaenzen();
       nachAenderung();
@@ -465,7 +492,7 @@
         ${!ok ? '<div class="banner" style="background:#f6dcd7"><span><b>Achtung:</b> Die gespeicherten Angaben passen nicht zur Prüfsumme. Die Datei wurde außerhalb der Kartei verändert.</span></div>' : ''}
         <div class="row between" style="margin-top:${o.neu ? '14px' : '0'}"><div><span class="label">Kundin</span><br><b>${esc(k.name)}</b>${r.kid ? ` <button class="re-link" data-akte="${esc(r.kid)}">Akte öffnen</button>` : ''}<br><span class="cmeta">${esc([k.strasse, [k.plz, k.ort].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</span></div>${pill(r)}</div>
         <div class="facts"><div><span class="label">Rechnungsdatum</span><br>${fmt(r.datum)}</div><div><span class="label">Behandlung</span><br>${fmt(r.leistungsdatum)}</div>
-          <div><span class="label">${r.bezahlt ? 'Bezahlt' : r.typ === 'storno' ? 'Storno zu' : 'Zahlbar bis'}</span><br>${r.bezahlt ? fmt(r.bezahlt.datum) + ' · ' + esc(r.bezahlt.art) : r.typ === 'storno' ? esc(r.stornoVonNr) : fmt(faellig(r))}</div></div>
+          <div><span class="label">${r.bezahlt ? 'Bezahlt' : r.typ === 'storno' ? 'Storno zu' : 'Fällig'}</span><br>${r.bezahlt ? fmt(r.bezahlt.datum) + ' · ' + esc(r.bezahlt.art) : r.typ === 'storno' ? esc(r.stornoVonNr) : zielTage(r) > 0 ? fmt(faellig(r)) : 'sofort fällig'}</div></div>
         <table class="ktab re-tab"><thead><tr><th>Leistung</th><th>Menge</th><th>Preis</th><th>Betrag</th></tr></thead><tbody>
           ${r.pos.map(p => `<tr><td>${esc(p.text)}</td><td>${esc(String(p.menge).replace('.', ','))}</td><td>${esc(eur(p.preis))}</td><td>${esc(eur(rund(p.menge * p.preis)))}</td></tr>`).join('')}
         </tbody><tfoot><tr><td colspan="3"><b>Gesamtbetrag</b></td><td><b>${esc(eur(r.summe))}</b></td></tr></tfoot></table>
@@ -497,7 +524,7 @@
     const S = r.studio || studioJetzt();
     const text = r.typ === 'storno'
       ? `Hallo ${vor},\n\nanbei die Stornorechnung ${r.nr} zu meiner Rechnung ${r.stornoVonNr}.\n\nLiebe Grüße\n${C.INHABERIN || 'Kati'}\n\n${S.name} ${S.inh}\n${S.adr}\n${[S.tel, S.web].filter(Boolean).join(' · ')}`
-      : `Hallo ${vor},\n\nvielen Dank für deinen Besuch. Im Anhang findest du deine Rechnung ${r.nr} über ${eur(r.summe)}.${r.bezahlt ? ' Der Betrag ist schon bezahlt, du musst nichts mehr tun.' : ' Bitte überweise den Betrag bis ' + fmt(faellig(r)) + '.'}\n\nLiebe Grüße\n${C.INHABERIN || 'Kati'}\n\n${S.name} ${S.inh}\n${S.adr}\n${[S.tel, S.web].filter(Boolean).join(' · ')}`;
+      : `Hallo ${vor},\n\nvielen Dank für deinen Besuch. Im Anhang findest du deine Rechnung ${r.nr} über ${eur(r.summe)}.${r.bezahlt ? ' Der Betrag ist schon bezahlt, du musst nichts mehr tun.' : (zielTage(r) > 0 ? ' Bitte überweise den Betrag bis ' + fmt(faellig(r)) + '.' : ' Der Betrag ist sofort fällig, die Bankverbindung steht auf der Rechnung.')}\n\nLiebe Grüße\n${C.INHABERIN || 'Kati'}\n\n${S.name} ${S.inh}\n${S.adr}\n${[S.tel, S.web].filter(Boolean).join(' · ')}`;
     const s = sheet('Per Mail senden', r.nr, `<div class="wrap sec">
       <div class="field"><label for="reMa">An</label><input id="reMa" type="email" value="${esc(k.email || '')}"></div>
       <div class="field" style="margin-top:10px"><label for="reMb">Betreff</label><input id="reMb" value="${esc((r.typ === 'storno' ? 'Stornorechnung ' : 'Deine Rechnung ') + r.nr)}"></div>
@@ -668,7 +695,7 @@
             <div class="field full"><label for="eiIb">IBAN</label><input id="eiIb" data-e="iban" value="${esc(E.iban)}" autocomplete="off" spellcheck="false"></div>
             <div class="field"><label for="eiBi">BIC</label><input id="eiBi" data-e="bic" value="${esc(E.bic)}"></div>
             <div class="field"><label for="eiBa">Bank</label><input id="eiBa" data-e="bank" value="${esc(E.bank)}"></div>
-            <div class="field"><label for="eiZi">Zahlungsziel in Tagen</label><input id="eiZi" data-e="ziel" inputmode="numeric" value="${esc(E.ziel)}"></div>
+            <div class="field"><label for="eiZi">Zahlungsziel in Tagen (0 = sofort fällig)</label><input id="eiZi" data-e="ziel" inputmode="numeric" value="${esc(E.ziel)}"></div>
             <div class="field"><label for="eiPr">Kürzel vor der Nummer</label><input id="eiPr" data-e="praefix" value="${esc(E.praefix)}" maxlength="8"></div>
           </div>
           <p class="cmeta" style="margin:10px 0 0">Nummern laufen je Jahr: ${esc((E.praefix || '') + new Date().getFullYear())}-001, -002 … Wechselst du von Lexware, nimm ein anderes Kürzel als dort, damit keine Nummer doppelt vorkommt.</p></div>
@@ -685,7 +712,7 @@
     s.$('#eiSpeichern').onclick = async e => {
       if (E.iban && !ibanOk(E.iban)) { toast('Die IBAN stimmt nicht. Bitte noch einmal prüfen.', true); return; }
       E.iban = E.iban ? ibanSchoen(E.iban) : ''; E.bic = String(E.bic || '').replace(/\s/g, '').toUpperCase();
-      E.ziel = zahl(E.ziel) != null ? Math.max(0, Math.round(zahl(E.ziel))) : 14; E.praefix = String(E.praefix || '').trim();
+      E.ziel = zahl(E.ziel) != null ? Math.max(0, Math.round(zahl(E.ziel))) : 0; E.praefix = String(E.praefix || '').trim();
       E.leistungen = E.leistungen.filter(l => String(l.name || '').trim());
       const b = e.currentTarget; b.disabled = true;
       try { await aendern(() => { const seit = D.einst.seit; D.einst = Object.assign(D.einst, E, { seit: seit || E.seit || '' }); }); toast('Gespeichert'); s.zu(); nachAenderung(); }
@@ -786,7 +813,7 @@
   FCC.rechnungTodos = e => {
     if (!D) return [];
     const out = [];
-    D.liste.filter(r => r.kid === e.id && status(r) === 'ueberfaellig').forEach(r => out.push({ e, sev: 'warn', prio: 0.5, txt: `Rechnung ${r.nr} über ${eur(r.summe)} offen, fällig seit ${fmt(faellig(r))}` }));
+    D.liste.filter(r => r.kid === e.id && status(r) === 'ueberfaellig').forEach(r => out.push({ e, sev: 'warn', prio: 0.5, txt: `Rechnung ${r.nr} über ${eur(r.summe)} seit ${fmt(r.datum)} offen` }));
     const o = ohneRechnung(e).filter(b => b.d >= plusTage(heute(), -30));
     if (o.length) out.push({ e, sev: 'due', prio: 1.5, txt: `${o[0].a} am ${fmt(o[0].d)}: noch keine Rechnung` });
     return out;
@@ -806,7 +833,7 @@
     const t = n => plusTage(heute(), -n);
     D.einst.steuernr = '32/123/45678'; D.einst.iban = 'DE89 3704 0044 0532 0130 00'; D.einst.bic = 'COBADEFFXXX'; D.einst.bank = 'Beispielbank';
     const studio = studioJetzt(); const y = new Date().getFullYear();
-    const mk = async (o) => { const r = Object.assign({ id: uid(), typ: 'rechnung', ziel: 14, studio, log: [] }, o); r.summe = summe(r.pos); r.pdfZahlung = zahlungsText(r); if (r.nr) r.hash = await pruefsumme(r); r.log = [{ zeit: (r.datum || heute()) + 'T11:00', was: r.nr ? 'abgeschlossen' : 'Entwurf gespeichert' }]; if (r.bezahlt) r.log.push({ zeit: r.bezahlt.datum + 'T11:00', was: 'bezahlt (' + r.bezahlt.art + ')' }); return r; };
+    const mk = async (o) => { const r = Object.assign({ id: uid(), typ: 'rechnung', ziel: 0, studio, log: [] }, o); r.summe = summe(r.pos); r.pdfZahlung = zahlungsText(r); if (r.nr) r.hash = await pruefsumme(r); r.log = [{ zeit: (r.datum || heute()) + 'T11:00', was: r.nr ? 'abgeschlossen' : 'Entwurf gespeichert' }]; if (r.bezahlt) r.log.push({ zeit: r.bezahlt.datum + 'T11:00', was: 'bezahlt (' + r.bezahlt.art + ')' }); return r; };
     D.liste = [
       await mk({ nr: `RE-${y}-001`, kid: 'demo1', bid: 'b2', kunde: { name: 'Laura Beispiel', strasse: '', plz: '', ort: '', email: 'laura@beispiel.de' }, datum: t(30), leistungsdatum: t(30), pos: [{ text: 'Lash Lift mit Färben', menge: 1, preis: 75 }], bezahlt: { art: 'Karte (SumUp)', datum: t(30) } }),
       await mk({ nr: `RE-${y}-002`, kid: 'demo2', kunde: { name: 'Sandra Muster', strasse: 'Hauptstraße 12', plz: '74931', ort: 'Lobbach', email: '' }, datum: t(20), leistungsdatum: t(20), pos: [{ text: 'Powder Brows', menge: 1, preis: 320 }] }),

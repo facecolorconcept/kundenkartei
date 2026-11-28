@@ -260,6 +260,21 @@
           { t: 'info', text: `Deine E-Mail-Adresse nutze ich nur dafür und gebe sie nicht weiter. Du kannst die Erinnerungen jederzeit abbestellen, zum Beispiel mit einer kurzen Nachricht an ${S.mail}.` }] },
         { h: 'Bestätigung', items: [{ t: 'ok', k: 'bestaetigt', l: 'Ich bin einverstanden.', req: 1 }] }
       ] }]
+    },
+    // Einwilligung in Angebote per E-Mail oder WhatsApp (für Aktionen im Marketing). Eigenes Formular, damit
+    // bereits unterschriebene Formulare unverändert bleiben. Wird nur aus der Akte gestartet (fuer: leer).
+    angebote: {
+      id: 'angebote', titel: 'Einwilligung Angebote und Neuigkeiten', kurz: 'Angebote', du: true, optional: true, service: true,
+      unter: 'Angebote und Neuigkeiten per E-Mail oder WhatsApp', fuer: [],
+      rollen: { kundin: 'Kundin' },
+      teile: [{ id: 'einwilligung', h: 'Einwilligung', wann: 'einmalig', sign: ['kundin'], seiten: [
+        { h: 'Angebote von ' + S.name, items: [
+          { t: 'info', text: `Ab und zu gibt es im Studio besondere Angebote, zum Beispiel Gutscheine zu Weihnachten oder ein Special vor dem Sommer. Wenn du magst, sage ich dir dann persönlich Bescheid.` },
+          F.email, F.telefon,
+          { t: 'wahl', k: 'angebote', l: 'Darf ich dir gelegentlich Angebote und Neuigkeiten aus dem Studio per E-Mail oder WhatsApp schicken?', req: 1, o: [['ja', 'Ja, gerne', 'Angebote erlaubt'], ['nein', 'Nein, danke', 'keine Angebote']] },
+          { t: 'info', text: `Deine Kontaktdaten nutze ich nur dafür und gebe sie nicht weiter. Du kannst jederzeit widersprechen, zum Beispiel mit einer kurzen Nachricht an ${S.mail} oder per WhatsApp.` }] },
+        { h: 'Bestätigung', items: [{ t: 'ok', k: 'bestaetigt', l: 'Ich bin einverstanden.', req: 1 }] }
+      ] }]
     }
   };
   const ARTS = ['PMU', 'Lash Lift', 'Brow Lift', 'Waxing'];
@@ -380,7 +395,8 @@
     { k: 'beh', l: 'Behandlung', lang: 'Einwilligung in die Behandlung' },
     { k: 'foto', l: 'Fotos Akte', lang: 'Fotos für die Akte' },
     { k: 'web', l: 'Veröffentlichung', lang: 'Fotos veröffentlichen (Website, Instagram)' },
-    { k: 'mail', l: 'Mail-Erinnerung', lang: 'Erinnerungen per E-Mail' }
+    { k: 'mail', l: 'Mail-Erinnerung', lang: 'Erinnerungen per E-Mail' },
+    { k: 'news', l: 'Angebote', lang: 'Angebote und Neuigkeiten per E-Mail oder WhatsApp' }
   ];
   FCC.einwilligungTypen = EW;
   FCC.einwilligungen = c => {
@@ -403,6 +419,7 @@
       if (rec.typ === 'waxing' && w.datenschutz) setze('daten', w.datenschutz === 'ja', def.kurz, tag);
       if (rec.typ === 'tfp' && w.einwilligung) { setze('foto', true, def.kurz, tag); setze('web', true, def.kurz, tag); }
       if (rec.typ === 'service' && w.erinnerung) { setze('daten', true, def.kurz, tag); setze('mail', w.erinnerung === 'ja', def.kurz, tag); }
+      if (rec.typ === 'angebote' && w.angebote) { setze('daten', true, def.kurz, tag); setze('news', w.angebote === 'ja', def.kurz, tag); }
     });
     const wr = c.widerrufe || {};
     Object.keys(wr).forEach(k => { if (out[k] && wr[k] && (!out[k].datum || wr[k] >= out[k].datum)) { out[k] = { v: false, quelle: 'Widerruf vom ' + fmt(wr[k]), datum: wr[k], widerruf: true }; } });
@@ -794,6 +811,7 @@
     if (def.gesundheit && !(def.kurzcheck && w.geaendert === 'ja')) { const d = heute(); if (!c.fragebogen || c.fragebogen < d) c.fragebogen = d; }
     // Neue Einwilligung für Erinnerungen hebt einen früheren Widerruf auf
     if (def.service && w.erinnerung === 'ja' && c.widerrufe && c.widerrufe.mail) delete c.widerrufe.mail;
+    if (rec.typ === 'angebote' && w.angebote === 'ja' && c.widerrufe && c.widerrufe.news) delete c.widerrufe.news;
   }
 
   // ---------- Ansehen (nur lesen) ----------

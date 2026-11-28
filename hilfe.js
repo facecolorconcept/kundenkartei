@@ -144,7 +144,27 @@
       'Erledigt? Tippe auf den <b>Kreis</b> vor der Aufgabe. Die Erinnerung verschwindet dann auch aus dem Kalender.',
       'Ändern oder löschen: Aufgabe antippen.'
     ], tipp: 'Deine Aufgaben stehen auch in <b>Gmail</b> (rechte Seitenleiste) und in der App <b>Google Tasks</b>. Die Mitteilung aufs iPhone kommt über den <b>Google Kalender</b>: Installiere dafür die Google-Kalender-App oder richte dein Studio-Konto im iPhone-Kalender ein.' },
-    { id: 'brows', t: 'Brauen-Reihe (Instagram)', k: 'Deine Reihe „If I could do your Brows“ Schritt für Schritt', s: [
+    { id: 'marketing', t: 'Marketing', k: 'Aktionen, Gutscheine, Bewertungen, Wiederkommen', s: [
+      'Tippe auf <b>Marketing</b>. Oben steht deine <b>Wochenrunde</b>: was diese Woche dran ist. Ein Tipp auf den Kreis hakt eine Aufgabe ab, ein Tipp auf den Text öffnet sie.',
+      '<b>Aktionen planen</b>: Im <b>Jahresplan</b> stehen gestrichelt Vorschläge wie Valentinstag, Muttertag oder Weihnachtsgutscheine. Ein Tipp legt die Aktion mit Text, Zeitraum und Aufgaben an.',
+      'In der Aktion schreibst du in ein bis drei Sätzen, was du sagen willst, und wählst bei <b>Wo?</b> die Kanäle. <b>Texte aus deinem Satz vorschlagen</b> macht daraus fertige Texte für Instagram, Google, WhatsApp-Status, Facebook, Website und Flyer. <b>Kopieren</b> und dort einfügen.',
+      '<b>Aufgaben</b>: <b>Aufgaben vorschlagen</b> plant die Schritte mit Datum. <b>In Google Aufgaben übernehmen</b> legt sie zusätzlich bei deinen Aufgaben ab, mit Erinnerung.',
+      '<b>Massenaktion</b>: Wähle bei <b>Wo?</b> „Kundinnen direkt“ und filtere die Kundinnen (Behandlung, zuletzt da, gefunden über). Oder starte in der <b>Kundenkartei</b> mit <b>Aktion für diese … Kundinnen starten</b>: Das nimmt genau die Liste, die du gerade siehst, auch gefiltert oder gesucht.',
+      '<b>Versand</b>: Mails gehen einzeln von info@ raus, mit Abmelde-Hinweis. <b>Alle Mails senden</b> erledigt alle auf einmal. WhatsApp öffnet den Chat mit fertigem Text, abschicken tust du selbst. Kundinnen ohne Einwilligung sprichst du persönlich an und tippst auf <b>Angesprochen</b>.',
+      '<b>Gutscheine</b>: <b>+ Gutschein</b>, Betrag oder Behandlung wählen, für wen und von wem. Danach <b>PDF</b> zum Ausdrucken oder Weiterleiten und <b>Rechnung schreiben</b> an die Käuferin.',
+      'Gutschein einlösen: In der Rechnung unter „Datum und Bezahlung“ die Nummer bei <b>Gutschein einlösen</b> eintragen. Die Kartei zieht den Betrag ab und bucht ihn vom Gutschein.',
+      '<b>Was bringt was?</b> zeigt je Herkunft (Instagram, Empfehlung, Google …), wie viele Kundinnen kamen, wie viele wiederkamen und welchen Umsatz sie bringen. Darunter: Aktionen im Vergleich.',
+      '<b>Bewertungen</b>: Wer zufrieden war und noch nicht gefragt wurde. Frag persönlich, gib die <b>Bewertungskarte</b> mit und tippe <b>Gefragt</b>. Antwortvorlagen zum Kopieren stehen darunter.',
+      '<b>Wiederkommen</b>: Fällige Nachbehandlungen, Lifts und Kundinnen, die lange nicht da waren. Mit Einwilligung per Mail oder WhatsApp, oder alle zusammen als Aktion.',
+      '<b>Freundinnen-Karten</b> und <b>Partnerinnen</b>: Karte für eine zufriedene Kundin als PDF, die Kartei merkt sich, wer wen gebracht hat. Partnerinnen vor Ort pflegst du einmal im Monat.',
+      'In jeder <b>Akte</b> gibt es die Karte <b>Marketing</b>: Aktion für diese Kundin, Gutschein, Freundinnen-Karte und <b>+ Brauen-Folge</b>.'
+    ], faq: [
+      ['Wann darf ich Kundinnen Angebote schicken?', 'Nur mit der Einwilligung „Angebote“. Du holst sie in der Akte bei den Einwilligungen: Chip „Angebote“ antippen, „Einwilligung einholen“, die Kundin unterschreibt am iPad. Die Einwilligung „Mail-Erinnerung“ gilt nur für Erinnerungen an Nachbehandlungen.'],
+      ['Darf ich für eine Google-Bewertung einen Rabatt geben?', 'Nein. Bitten ist erlaubt, belohnen nicht. Die Freundinnen-Karte ist deshalb kein Dank für Bewertungen.'],
+      ['Darf ich Vorher-Nachher-Bilder zeigen?', 'Nur mit der Einwilligung „Veröffentlichung“ der Kundin. Beim Lifting und Waxing ist das unproblematisch. Bei Permanent Make-up sieht der BGH das Tätowieren nicht als Eingriff, für den das Verbot gilt; ganz geklärt ist es aber nicht.'],
+      ['Wie lange gilt ein Gutschein?', 'Drei Jahre, gezählt ab Ende des Jahres, in dem er gekauft wurde. Die Kartei schreibt das Datum automatisch drauf.']
+    ], tipp: 'Mehr als 30 Minuten pro Woche brauchst du nicht: Wochenrunde abarbeiten, eine Aktion im Monat, Bewertungen persönlich fragen.' },
+    { id: 'brows', t: 'Marketing: Brauen-Reihe', k: 'Im Bereich Marketing: deine Reihe „If I could do your Brows“ Schritt für Schritt', s: [
       'Darum geht es: Eine Interessentin schickt dir ein Foto ihrer Brauen. Du zeigst ihr am Bild, wie du sie machen würdest, und veröffentlichst das mit ihrer Erlaubnis auf Instagram.',
       'Leg die Interessentin als Kundin an (Name reicht) und tippe ganz unten in der Akte auf <b>+ Brauen-Folge</b>.',
       '<b>Einwilligung</b>: „Anfrage kopieren“ und als Instagram-Nachricht schicken. Nach dem Ja: Datum eintragen, „volljährig“ antippen, Bildschirmfoto der Antwort hochladen.',
@@ -197,6 +217,7 @@
       ['Warum steht keine Umsatzsteuer drauf?', 'Als Kleinunternehmerin nach § 19 UStG berechnest du keine Umsatzsteuer. Der Satz „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ steht automatisch auf jeder Rechnung.'],
       ['Warum kann ich keine Barzahlung eintragen?', 'Ein Programm, das Barzahlungen aufzeichnet, kann als elektronische Kasse gelten. Dann wäre eine zertifizierte Sicherheitseinrichtung (TSE) nötig. Bargeld bitte weiter wie bisher getrennt aufschreiben, bis das mit einer Steuerberatung geklärt ist.'],
       ['Kann ich eine Rechnung löschen?', 'Entwürfe ja, abgeschlossene Rechnungen nie. Das schreibt das Finanzamt so vor. Fehler korrigierst du mit Stornieren.'],
+      ['Wann muss die Kundin zahlen?', 'Sofort. Ohne andere Absprache ist eine Rechnung nach dem Gesetz sofort fällig. Auf der Rechnung steht außerdem: Wer innerhalb von 30 Tagen nicht zahlt, kommt ohne Mahnung in Verzug. Bei Privatkundinnen gilt das nur mit genau diesem Hinweis. Ein anderes Zahlungsziel stellst du unter Einstellungen ein.'],
       ['Wie lange muss ich Rechnungen aufheben?', 'Acht Jahre, gezählt ab Ende des Jahres, in dem die Rechnung geschrieben wurde. Die PDFs liegen in Drive und sind in deiner Sicherung enthalten.'],
       ['Was passiert mit den alten Rechnungen aus Lexware?', 'Die bleiben in Lexware bzw. als PDF-Export bei dir. Nimm hier ein anderes Kürzel als in Lexware (zum Beispiel FCC-), dann gibt es keine Nummer doppelt.']
     ], tipp: 'Die Kartei ersetzt das Rechnungsschreiben. Die Steuererklärung und ein Kassenbuch für Bargeld macht sie nicht. Lass den Ablauf einmal von einer Steuerberatung anschauen, bevor du Lexware kündigst.' },

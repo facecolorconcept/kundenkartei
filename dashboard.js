@@ -44,6 +44,7 @@
         else if (auff) out.push({ e, b, t: 'p:' + b.id, sev: 'warn', prio: 1, txt: `${b.a} am ${fmt(b.d)}: ${b.p}` });
       });
       if (FCC.browsTodos) out.push(...FCC.browsTodos(e));
+      if (FCC.rechnungTodos) out.push(...FCC.rechnungTodos(e));
       const nurInteressentin = (e.w || []).length && !(e.b || []).length;
       if (nurInteressentin) return;
       if (!e.fragebogen) out.push({ e, t: 'fb', sev: 'warn', prio: 1, txt: 'Kontraindikations-Fragebogen fehlt' });

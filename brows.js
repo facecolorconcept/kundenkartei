@@ -623,14 +623,16 @@ ${INH}`;
 
   // ---------- Reiter „Brows-Reihe“ ----------
   let filt = null;
-  function renderModule() {
-    const el = document.getElementById('mod-brows');
+  let ziel = null; // Ort im Register Marketing, in den die Brauen-Reihe gezeichnet wird
+  function renderModule(t) {
+    if (t) ziel = t;
+    const el = ziel && document.body.contains(ziel) ? ziel : null;
     if (!el || !window.Store) return;
     const all = alleFolgen().map(x => ({ ...x, s: status(x) }));
     const groups = [['offen', 'Offen', x => !!x.s.todo && x.s.sev !== 'bad'], ['zurueck', 'Zurückgezogen', x => x.s.k === 'zurueck'], ['online', 'Veröffentlicht', x => x.s.k === 'online'], ['alle', 'Alle', () => true]];
     const g = groups.find(x => x[0] === filt) || groups[3];
     const shown = all.filter(g[2]);
-    el.innerHTML = `<div class="row between hello"><div><h1>Brauen-Reihe</h1><p>Deine Instagram-Reihe „If I could do your Brows“: Eine Interessentin schickt dir ein Foto, du zeigst ihr am Bild, wie du ihre Brauen machen würdest. Veröffentlicht wird erst nach ihrem Ja.</p></div><button class="btn" id="bNeu">+ Neue Interessentin</button></div>
+    el.innerHTML = `<div class="row between hello"><div><span class="label">Marketing</span><h1>Brauen-Reihe</h1><p>Deine Instagram-Reihe „If I could do your Brows“: Eine Interessentin schickt dir ein Foto, du zeigst ihr am Bild, wie du ihre Brauen machen würdest. Veröffentlicht wird erst nach ihrem Ja.</p></div><button class="btn" id="bNeu">+ Neue Interessentin</button></div>
       <div class="kpis">${groups.slice(0, 3).map(([k, l, t]) => `<button class="panel kpi tap" data-g="${k}"${filt === k ? ' aria-pressed="true"' : ''}><b>${all.filter(t).length}</b><span>${l}</span></button>`).join('')}</div>
       <div class="panel card">
         <div class="row between"><h2>${esc(g[1])}</h2>${filt ? '<button class="btn ghost small" data-g="">Filter aufheben</button>' : ''}</div>
@@ -655,6 +657,7 @@ ${INH}`;
     '.kpi[aria-pressed="true"]{border-color:var(--rose)}';
   document.head.append(st);
 
-  FCC.register && FCC.register({ id: 'brows', titel: 'Brauen-Reihe', el: 'mod-brows', order: 3, render: renderModule,
-    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11c3-3.5 7-4.5 10.5-3.5S19 10 21 11.5"/><circle cx="12" cy="16" r="2.5"/><path d="M6.5 16c1.2-1.8 3.2-3 5.5-3s4.3 1.2 5.5 3c-1.2 1.8-3.2 3-5.5 3s-4.3-1.2-5.5-3z"/></svg>' });
+  // Die Brauen-Reihe ist jetzt ein Teil des Registers „Marketing“ (marketing.js zeichnet sie dort hinein)
+  FCC.browsModul = { render: renderModule };
+  FCC.browsOffen = () => { try { return alleFolgen().map(x => status(x)).filter(s => !!s.todo && s.sev !== 'bad').length; } catch (e) { return 0; } };
 })();

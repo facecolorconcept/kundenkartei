@@ -52,7 +52,7 @@
     el.innerHTML = `
       ${schalter}
       <div class="hello"><div class="row" style="gap:8px"><h1>Umsatz</h1><button class="qhelp" data-hilfe="umsatz" aria-label="Hilfe zum Umsatz" title="Hilfe">?</button></div>
-        <p>Deine Übersicht aus den Preisen in den Behandlungsbögen. Für die Buchhaltung bleiben SumUp und Lexware zuständig.</p></div>
+        <p>Deine Übersicht aus den Preisen in den Behandlungsbögen. Was wirklich bezahlt wurde, steht unter Rechnungen.</p></div>
       <div class="chips">${ZR.map(([k, l]) => `<button type="button" class="chip ${st.zr === k ? 'on' : ''}" data-uzr="${k}" aria-pressed="${st.zr === k}">${esc(l)}</button>`).join('')}</div>
       <div class="kpis">
         <button type="button" class="panel kpi tap" data-uzu="u-tab"><b>${eur(summe)}</b><span>Umsatz · ${esc(zrName)}</span></button>

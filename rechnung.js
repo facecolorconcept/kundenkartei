@@ -6,9 +6,10 @@
 //   die Angaben werden eingefroren (Prüfsumme SHA-256) und das PDF landet in Drive unter „Rechnungen/<Jahr>“.
 // - Eine abgeschlossene Rechnung lässt sich nie mehr ändern oder löschen. Fehler korrigiert eine Stornorechnung
 //   (gleicher Betrag mit Minus), danach eine neue Rechnung.
-// - Zahlungen (Karte über SumUp, Überweisung) werden nur vermerkt, mit Datum. Das PDF bleibt, wie es war.
-// - Bargeld wird hier bewusst nicht erfasst (siehe Hilfe): Ein Programm, das Barzahlungen aufzeichnet,
-//   kann als Kasse gelten und bräuchte dann eine zertifizierte Sicherheitseinrichtung (TSE).
+// - Zahlungen (Karte über SumUp, bar, Überweisung) werden nur vermerkt, mit Datum. Das PDF bleibt, wie es war.
+//   Bar heißt nur: Die Rechnung ist bar bezahlt. Die Kartei ist keine Kasse und zählt kein Wechselgeld (seit 03.12.2026, Katis Wunsch).
+// - Testmodus (Administration): Rechnungen landen in einer eigenen Datei rechnungen-test.json, bekommen TEST-Nummern,
+//   ein Wasserzeichen auf dem PDF, zählen nirgends mit und lassen sich jederzeit komplett löschen.
 // Daten: Drive-Ordner „Administration“, Datei rechnungen.json (Liste, Einstellungen, eingelesene SumUp-Zahlungen).
 (function () {
   'use strict';
@@ -29,7 +30,7 @@
   const eurKurz = n => (n || 0).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' €';
   const kname = e => `${e.vorname || ''} ${e.nachname || ''}`.trim() || '(ohne Namen)';
   const dateiname = s => String(s || '').replace(/[^\wäöüÄÖÜß-]+/g, '-').replace(/^-|-$/g, '');
-  const DATEI = 'rechnungen.json';
+  const DATEI = 'rechnungen.json', DATEI_TEST = 'rechnungen-test.json';
   const demo = () => window.Store && Store.mode === 'demo';
 
   // Preisliste wie auf facecolorconcept.de (reguläre Preise ab 1.12.2026). Änderbar unter Einstellungen.
@@ -42,11 +43,16 @@
     ['Waxing', 'Waxing Achseln', 20], ['Waxing', 'Waxing Bikinizone', 30], ['Waxing', 'Waxing Arme komplett', 45], ['Waxing', 'Waxing Beine bis Knie', 40], ['Waxing', 'Waxing Beine komplett', 65]
   ].map(([g, name, preis], i) => ({ id: 'l' + (i + 1), g, name, preis }));
   const GRUPPEN = ['PMU', 'Brauen & Wimpern', 'Waxing', 'Sonstiges'];
-  const ZAHLARTEN = ['Karte (SumUp)', 'Überweisung'];
+  const ZAHLARTEN = ['Karte (SumUp)', 'Bar', 'Überweisung'];
+  const ZA_FRAGE = { 'Karte (SumUp)': 'Ja, mit Karte (SumUp)', 'Bar': 'Ja, bar erhalten', 'Überweisung': 'Ja, schon überwiesen' };
+  const perArt = a => a === 'Bar' ? 'bar' : 'per ' + a;
   const EINST = { praefix: 'RE-', ziel: 0, steuernr: '', inhaber: C.INHABERIN_NAME || 'Katharina Perschka', iban: '', bic: '', bank: '', leistungen: PREISE, seit: '' };
 
   // ---------- Daten ----------
-  let D = null;
+  // ECHT = echte Rechnungen, TESTD = Testrechnungen, D = was gerade bearbeitet wird (im Testmodus TESTD)
+  let D = null, ECHT = null, TESTD = null;
+  const testAn = () => !!(ECHT && ECHT.einst.testmodus);
+  const datei = () => testAn() ? DATEI_TEST : DATEI;
   const normal = o => {
     o = o && typeof o === 'object' ? o : {};
     o.einst = Object.assign(JSON.parse(JSON.stringify(EINST)), o.einst || {});
@@ -56,22 +62,60 @@
     o.sumup = o.sumup && typeof o.sumup === 'object' ? o.sumup : {};
     return o;
   };
+  // Testdaten nutzen Einstellungen und Preisliste der echten Rechnungen
+  const testNormal = o => { o = normal(o); o.einst = ECHT.einst; return o; };
   FCC.rechnungenLaden = async neu => {
     if (D && !neu) return D;
-    try { D = normal(Store.adminLesen ? await Store.adminLesen(DATEI, null) : null); }
-    catch (e) { if (!D) D = normal(null); throw e; }
-    if (demo() && !D.liste.length && !D.einst.steuernr) await demoFuellen();
+    try { ECHT = normal(Store.adminLesen ? await Store.adminLesen(DATEI, null) : null); }
+    catch (e) { if (!ECHT) ECHT = normal(null); if (!D) D = ECHT; throw e; }
+    D = ECHT;
+    if (demo() && !ECHT.liste.length && !ECHT.einst.steuernr) await demoFuellen();
+    if (testAn()) { TESTD = testNormal(await Store.adminLesen(DATEI_TEST, null)); D = TESTD; } else TESTD = null;
     return D;
   };
-  FCC.rechnungen = () => (D ? D.liste : []);
+  // Für andere Module (Marketing, Übersicht): immer nur die echten Rechnungen
+  FCC.rechnungen = () => (ECHT ? ECHT.liste : []);
   // Jede Änderung: zuerst den aktuellen Stand aus Drive holen (falls am iPad oder Notebook inzwischen etwas dazukam),
   // dann ändern und speichern. So geht nichts verloren und keine Nummer wird doppelt vergeben.
   async function aendern(fn) {
-    try { const f = await Store.adminLesen(DATEI, null); if (f) D = normal(f); } catch (e) { throw new Error('Rechnungen konnten nicht geladen werden: ' + e.message); }
+    const test = testAn(), name = datei();
+    try { const f = await Store.adminLesen(name, null); if (f || test) { D = test ? testNormal(f) : normal(f); if (test) TESTD = D; else ECHT = D; } }
+    catch (e) { throw new Error('Rechnungen konnten nicht geladen werden: ' + e.message); }
     const erg = await fn(D);
-    await Store.adminSchreiben(DATEI, D);
+    await Store.adminSchreiben(name, test ? Object.assign({}, D, { einst: undefined }) : D);
     return erg;
   }
+  // Einstellungen gehören immer zu den echten Rechnungen, auch im Testmodus
+  async function aendernEcht(fn) {
+    try { const f = await Store.adminLesen(DATEI, null); if (f) ECHT = normal(f); } catch (e) { throw new Error('Rechnungen konnten nicht geladen werden: ' + e.message); }
+    const erg = await fn(ECHT);
+    await Store.adminSchreiben(DATEI, ECHT);
+    if (TESTD) TESTD.einst = ECHT.einst; else D = ECHT;
+    return erg;
+  }
+
+  // ---------- Testmodus (wird in der Administration ein- und ausgeschaltet) ----------
+  FCC.rechnungTest = {
+    an: testAn,
+    anzahl: () => (TESTD ? TESTD.liste.length : 0),
+    async schalten(an) {
+      await FCC.rechnungenLaden();
+      await aendernEcht(E => { E.einst.testmodus = !!an; });
+      await FCC.rechnungenLaden(true);
+      nachAenderung();
+    },
+    // Alle Testrechnungen löschen, auch die Test-PDFs in Drive (Papierkorb)
+    async leeren() {
+      await FCC.rechnungenLaden();
+      let f = null; try { f = await Store.adminLesen(DATEI_TEST, null); } catch (e) {}
+      const liste = (f && Array.isArray(f.liste)) ? f.liste : [];
+      for (const r of liste) { if (r.pdf && r.pdf.fileId && Store.trash) { try { await Store.trash(r.pdf.fileId); } catch (e) { console.warn(e); } } }
+      await Store.adminSchreiben(DATEI_TEST, { liste: [], sumup: {} });
+      if (TESTD) { TESTD.liste = []; TESTD.sumup = {}; }
+      nachAenderung();
+      return liste.length;
+    }
+  };
   const finde = id => D.liste.find(r => r.id === id);
 
   // ---------- Rechnen und Status ----------
@@ -88,7 +132,7 @@
     return mahnAb(r) < heute() ? 'ueberfaellig' : 'offen';
   }
   const STATUS = { entwurf: ['Entwurf', ''], offen: ['offen', 'warn'], ueberfaellig: ['überfällig', 'bad'], bezahlt: ['bezahlt', 'ok'], storniert: ['storniert', ''], storno: ['Storno', ''] };
-  const pill = r => { const [l, k] = STATUS[status(r)]; return `<span class="pill ${k}">${esc(l)}</span>`; };
+  const pill = r => { const [l, k] = STATUS[status(r)]; return `${r.test ? '<span class="pill re-tp">Test</span> ' : ''}<span class="pill ${k}">${esc(l)}</span>`; };
   const istOffen = r => ['offen', 'ueberfaellig'].includes(status(r));
 
   async function pruefsumme(r) {
@@ -100,7 +144,7 @@
 
   // Fortlaufende Nummer je Jahr, z. B. RE-2026-001
   function naechsteNr(jahr) {
-    const pre = (D.einst.praefix || '') + jahr + '-';
+    const pre = (testAn() ? 'TEST-' : (D.einst.praefix || '')) + jahr + '-';
     const max = D.liste.filter(r => r.nr && r.nr.startsWith(pre)).reduce((m, r) => Math.max(m, parseInt(r.nr.slice(pre.length), 10) || 0), 0);
     return pre + String(max + 1).padStart(3, '0');
   }
@@ -128,7 +172,7 @@
       konto: { inhaber: D.einst.inhaber || '', iban: D.einst.iban || '', bic: D.einst.bic || '', bank: D.einst.bank || '' } };
   };
   const zahlungsText = r => r.typ === 'storno' ? 'Der Betrag wird verrechnet oder zurückgezahlt.'
-    : r.bezahlt ? `Betrag am ${fmt(r.bezahlt.datum)} per ${r.bezahlt.art} erhalten. Vielen Dank!`
+    : r.bezahlt ? `Betrag am ${fmt(r.bezahlt.datum)} ${perArt(r.bezahlt.art)} erhalten. Vielen Dank!`
     : zielTage(r) > 0 ? `Bitte überweise den Betrag bis ${fmt(faellig(r))} mit der Rechnungsnummer ${r.nr} als Verwendungszweck.`
     : `Der Betrag ist sofort fällig. Bitte überweise ihn mit der Rechnungsnummer ${r.nr} als Verwendungszweck. Geht innerhalb von 30 Tagen nach Zugang dieser Rechnung keine Zahlung ein, kommst du ohne weitere Mahnung in Zahlungsverzug.`;
 
@@ -145,7 +189,7 @@
     const flaeche = (x, yy, ww, hh, farbe) => s.push(`${farbe} rg ${x.toFixed(2)} ${yy.toFixed(2)} ${ww.toFixed(2)} ${hh.toFixed(2)} re f`);
     const kurz = (str, max, size, f) => { str = String(str); if (breite(str, size, f) <= max) return str; while (str.length > 1 && breite(str + '…', size, f) > max) str = str.slice(0, -1); return str + '…'; };
     const umbrechen = (text, size, f, max) => { const out = []; String(text).split('\n').forEach(abs => { let z = ''; abs.split(' ').forEach(w => { const n = z ? z + ' ' + w : w; if (breite(n, size, f) > max && z) { out.push(z); z = w; } else z = n; }); out.push(z); }); return out; };
-    const k = r.kunde || {}; const storno = r.typ === 'storno';
+    const k = r.kunde || {}; const storno = r.typ === 'storno'; const test = !!r.test;
 
     neueSeite();
     // Absenderzeile und Anschrift
@@ -160,7 +204,7 @@
     info.forEach(([a, b]) => { t(R - 190, yi, a, 8.5, 0, F.GRAU); t(R, yi, b, 9.5, 1, F.INK, true); yi -= 15; });
     y = Math.min(ya, yi) - 34;
     // Titel und Einleitung
-    t(L, y, storno ? 'Stornorechnung' : 'Rechnung', 20, 1, F.INK); y -= 10; linie(L, y, L + 40, y, F.GOLD, 1.3); y -= 22;
+    t(L, y, (test ? 'Test-' : '') + (storno ? 'Stornorechnung' : 'Rechnung'), 20, 1, F.INK); y -= 10; linie(L, y, L + 40, y, F.GOLD, 1.3); y -= 22;
     const vor = String(k.name || '').split(' ')[0];
     const intro = storno ? `Hiermit storniere ich die Rechnung ${r.stornoVonNr} vom ${fmt(r.stornoVonDatum)} vollständig.`
       : `${vor ? 'Hallo ' + vor + ', v' : 'V'}ielen Dank für deinen Besuch. Für meine Leistung berechne ich dir:`;
@@ -195,6 +239,8 @@
     const kh = (R - L) * kopf.h / kopf.w;
     seiten.forEach((p, i) => {
       s = p;
+      // Testrechnung: großes Wasserzeichen schräg über die Seite (zuerst gezeichnet, liegt also unter dem Text)
+      if (test) { const wz = 'TEST · KEINE GÜLTIGE RECHNUNG', gr = 34, c = Math.cos(Math.PI / 5), si = Math.sin(Math.PI / 5), wb = breite(wz, gr, 1); p.unshift(`BT /F1 ${gr} Tf 0.94 0.84 0.82 rg ${c.toFixed(4)} ${si.toFixed(4)} ${(-si).toFixed(4)} ${c.toFixed(4)} ${(PW / 2 - c * wb / 2).toFixed(2)} ${(PH / 2 - si * wb / 2).toFixed(2)} Tm ${hex(wz)} Tj ET`); }
       s.push(`q ${(R - L).toFixed(2)} 0 0 ${kh.toFixed(2)} ${L} ${(PH - 30 - kh).toFixed(2)} cm /Im0 Do Q`);
       linie(L, PH - 40 - kh, R, PH - 40 - kh, F.GOLD, 0.9);
       linie(L, 66, R, 66, F.GOLD, 0.6);
@@ -221,7 +267,7 @@
       obj(id + 1, () => push(`<< /Length ${enc.encode(inhalt).length} >>\nstream\n${inhalt}\nendstream`));
     });
     const infoId = S0 + n * 2;
-    obj(infoId, () => push(`<< /Title ${hex((storno ? 'Stornorechnung ' : 'Rechnung ') + r.nr)} /Author ${hex(S.name + ' ' + S.inh)} /Producer (Facecolorconcept Kartei) >>`));
+    obj(infoId, () => push(`<< /Title ${hex((test ? 'Test-' : '') + (storno ? 'Stornorechnung ' : 'Rechnung ') + r.nr)} /Author ${hex(S.name + ' ' + S.inh)} /Producer (Facecolorconcept Kartei) >>`));
     const xref = len;
     let xr = `xref\n0 ${infoId + 1}\n0000000000 65535 f \n`;
     for (let i = 1; i <= infoId; i++) xr += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
@@ -237,7 +283,7 @@
   async function pdfAblegen(r) {
     if (demo() || !Store.folder || !Store.upload) return;
     const ord = await Store.folder('Rechnungen', Store.rootId);
-    const jahr = await Store.folder(String(r.datum).slice(0, 4), ord);
+    const jahr = await Store.folder(r.test ? 'Test' : String(r.datum).slice(0, 4), ord);
     const f = await Store.upload({ name: pdfName(r), parent: jahr, mime: 'application/pdf', data: await pdfBauen(r) });
     return { fileId: f.id, link: f.webViewLink || '' };
   }
@@ -260,12 +306,13 @@
       let x = finde(entwurf.id);
       if (!x) { x = entwurf; D.liste.push(x); } else Object.assign(x, entwurf);
       if (x.nr) throw new Error('Diese Rechnung ist schon abgeschlossen.');
+      if (testAn()) x.test = true; else delete x.test;
       x.datum = heute(); x.nr = naechsteNr(x.datum.slice(0, 4)); x.ziel = zahl(D.einst.ziel) != null ? zahl(D.einst.ziel) : 0;
       x.pos = x.pos.map(p => ({ text: String(p.text).trim(), menge: zahl(p.menge), preis: rund(zahl(p.preis)) }));
       x.summe = summe(x.pos); x.studio = studioJetzt(); x.pdfZahlung = zahlungsText(x);
       x.hash = await pruefsumme(x);
       x.log = (x.log || []).concat({ zeit: jetzt(), was: 'abgeschlossen' + (x.bezahlt ? ', bezahlt ' + x.bezahlt.art : '') });
-      if (!D.einst.seit) D.einst.seit = x.leistungsdatum;
+      if (!D.einst.seit && !x.test) D.einst.seit = x.leistungsdatum;
       return x;
     });
     try { const ab = await pdfAblegen(r); if (ab) await aendern(() => { const x = finde(r.id); if (x) x.pdf = ab; }); }
@@ -288,7 +335,7 @@
     const st = await aendern(async () => {
       const x = finde(id); if (!x || !x.nr || x.storniert || x.typ === 'storno') throw new Error('Diese Rechnung kann nicht storniert werden.');
       const s = { id: uid(), typ: 'storno', kid: x.kid, kunde: x.kunde, leistungsdatum: x.leistungsdatum, datum: heute(), stornoVon: x.id, stornoVonNr: x.nr, stornoVonDatum: x.datum,
-        pos: x.pos.map(p => ({ ...p, preis: -p.preis })), grund: grund || '' };
+        pos: x.pos.map(p => ({ ...p, preis: -p.preis })), grund: grund || '', ...(x.test ? { test: true } : {}) };
       s.nr = naechsteNr(s.datum.slice(0, 4)); s.summe = summe(s.pos); s.studio = studioJetzt(); s.pdfZahlung = zahlungsText(s);
       s.hash = await pruefsumme(s); s.log = [{ zeit: jetzt(), was: 'Storno zu ' + x.nr + (grund ? ': ' + grund : '') }];
       x.storniert = { datum: s.datum, durch: s.id, nr: s.nr }; x.log = (x.log || []).concat({ zeit: jetzt(), was: 'storniert durch ' + s.nr + (grund ? ': ' + grund : '') });
@@ -315,11 +362,12 @@
     const pr = zahl((b.r || {}).pr);
     return { text: l ? l.name : a, menge: 1, preis: pr != null ? pr : (l ? l.preis : '') };
   }
-  const hatRechnung = (kid, bid) => D.liste.some(r => r.kid === kid && r.bid === bid && r.typ !== 'storno' && !(r.storniert));
+  const hatRechnung = (kid, bid, Q) => (Q || D).liste.some(r => r.kid === kid && r.bid === bid && r.typ !== 'storno' && !(r.storniert));
   // Behandlungen seit Start des Moduls ohne Rechnung (alte Lexware-Zeit bleibt außen vor)
-  function ohneRechnung(e) {
-    if (!D || !D.einst.seit) return [];
-    return (e.b || []).filter(b => b.d >= D.einst.seit && b.d <= heute() && !hatRechnung(e.id, b.id));
+  function ohneRechnung(e, Q) {
+    Q = Q || D;
+    if (!Q || !Q.einst.seit) return [];
+    return (e.b || []).filter(b => b.d >= Q.einst.seit && b.d <= heute() && !hatRechnung(e.id, b.id, Q));
   }
 
   // ---------- Bausteine der Oberfläche ----------
@@ -366,7 +414,7 @@
     r.id = r.id || uid(); r.typ = 'rechnung'; r.pos = r.pos || []; r.kunde = r.kunde || {}; r.leistungsdatum = r.leistungsdatum || heute();
     if (r.zahlart === undefined) r.zahlart = r.bezahlt ? r.bezahlt.art : 'Karte (SumUp)';
     let akte = null; // volle Akte, falls die Anschrift dort nachgetragen werden soll
-    const s = sheet(r.nr ? r.nr : 'Neue Rechnung', 'Rechnung', '<div id="reInhalt"></div>',
+    const s = sheet(r.nr ? r.nr : (testAn() ? 'Neue Testrechnung' : 'Neue Rechnung'), testAn() ? 'Testmodus' : 'Rechnung', '<div id="reInhalt"></div>',
       `<button class="btn ghost" id="reEntwurf">Als Entwurf speichern</button><button class="btn" id="reFertig">Abschließen</button>`);
     if (r.kid && !r.kunde.name) await kundinWaehlen(r.kid);
     else if (r.kid) { try { const e = Store.list(true).find(x => x.id === r.kid); if (e) akte = await Store.load(e); } catch (e) {} }
@@ -386,7 +434,7 @@
       // Vorschläge aus den Bögen der gewählten Kundin
       const e = r.kid && Store.list(true).find(x => x.id === r.kid);
       const vorschl = e ? (e.b || []).filter(b => !hatRechnung(e.id, b.id) && !r.pos.length && b.d >= (D.einst.seit || plusTage(heute(), -60))).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 3) : [];
-      s.$('#reInhalt').innerHTML = `
+      s.$('#reInhalt').innerHTML = `${testAn() ? '<div class="wrap"><div class="banner re-test" style="margin-top:12px"><span><b>Testmodus:</b> Diese Rechnung bekommt eine TEST-Nummer, zählt nirgends und lässt sich später löschen.</span></div></div>' : ''}
         <div class="wrap sec"><h3><span class="n">1</span>Kundin</h3>
           ${k.name ? `<div class="re-kunde"><div><b>${esc(k.name)}</b><span class="cmeta">${esc([k.strasse, [k.plz, k.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ') || 'Anschrift fehlt noch')}</span></div><button class="btn ghost small" id="reKw">Andere Kundin</button></div>
             <div class="grid2">
@@ -413,8 +461,8 @@
         <div class="wrap sec"><h3><span class="n">3</span>Datum und Bezahlung</h3>
           <div class="grid2"><div class="field"><label for="reLd">Datum der Behandlung</label><input id="reLd" type="date" value="${esc(r.leistungsdatum)}"></div></div>
           <span class="flabel" style="margin-top:12px">Schon bezahlt?</span>
-          <div class="chips">${ZAHLARTEN.map(z => `<button type="button" class="chip ${r.zahlart === z ? 'on' : ''}" data-za="${esc(z)}" aria-pressed="${r.zahlart === z}">${r.zahlart === z ? '✓ ' : ''}${z === 'Überweisung' ? 'Ja, schon überwiesen' : 'Ja, mit ' + esc(z)}</button>`).join('')}<button type="button" class="chip ${!r.zahlart ? 'on' : ''}" data-za="" aria-pressed="${!r.zahlart}">${!r.zahlart ? '✓ ' : ''}Nein, noch offen</button></div>
-          ${FCC.gutscheinPruefen ? (r.gutschein ? `<div class="banner"><span>Gutschein <b>${esc(r.gutschein.nr)}</b> eingelöst: ${esc(eur(r.gutschein.betrag))}</span><button type="button" class="btn ghost small" id="reGsWeg">Entfernen</button></div>`
+          <div class="chips">${ZAHLARTEN.map(z => `<button type="button" class="chip ${r.zahlart === z ? 'on' : ''}" data-za="${esc(z)}" aria-pressed="${r.zahlart === z}">${r.zahlart === z ? '✓ ' : ''}${esc(ZA_FRAGE[z] || z)}</button>`).join('')}<button type="button" class="chip ${!r.zahlart ? 'on' : ''}" data-za="" aria-pressed="${!r.zahlart}">${!r.zahlart ? '✓ ' : ''}Nein, noch offen</button></div>
+          ${FCC.gutscheinPruefen && !testAn() ? (r.gutschein ? `<div class="banner"><span>Gutschein <b>${esc(r.gutschein.nr)}</b> eingelöst: ${esc(eur(r.gutschein.betrag))}</span><button type="button" class="btn ghost small" id="reGsWeg">Entfernen</button></div>`
             : r.gutscheinVerkauf ? '' : `<div class="row" style="margin-top:12px"><div class="field" style="flex:0 1 200px"><label for="reGs">Gutschein einlösen</label><input id="reGs" placeholder="z. B. G-2026-001" autocomplete="off"></div><button type="button" class="btn ghost small" id="reGsOk" style="align-self:flex-end">Einlösen</button></div>`) : ''}
         </div>
         <div class="wrap sec re-summe"><span>Gesamtbetrag</span><b>${esc(eur(sum))}</b></div>
@@ -470,7 +518,7 @@
       if (r.gutschein) { const g = await FCC.gutscheinPruefen(r.gutschein.nr); if (!g.ok || g.rest + 0.001 < r.gutschein.betrag) throw new Error('Gutschein ' + r.gutschein.nr + ': ' + (g.ok ? 'nur noch ' + eur(g.rest) + ' übrig.' : g.grund)); }
       const fertig = await abschliessen(r);
       if (fertig.gutschein && FCC.gutscheinEinloesen) { try { await FCC.gutscheinEinloesen(fertig.gutschein.nr, fertig.gutschein.betrag, fertig.nr); } catch (e) { toast('Rechnung fertig, aber der Gutschein wurde nicht abgebucht: ' + e.message + ' Bitte im Marketing von Hand einlösen.', true); } }
-      if (fertig.gutscheinVerkauf && FCC.gutscheinVerkauft) { try { await FCC.gutscheinVerkauft(fertig.gutscheinVerkauf, fertig.nr, fertig.bezahlt); } catch (e) { console.warn(e); } }
+      if (fertig.gutscheinVerkauf && FCC.gutscheinVerkauft && !fertig.test) { try { await FCC.gutscheinVerkauft(fertig.gutscheinVerkauf, fertig.nr, fertig.bezahlt); } catch (e) { console.warn(e); } }
       if (fertig.bezahlt && fertig.bezahlt.sumup) await aendern(() => { D.sumup[fertig.bezahlt.sumup] = Object.assign(D.sumup[fertig.bezahlt.sumup] || {}, { rid: fertig.id }); });
       await akteErgaenzen();
       nachAenderung();
@@ -489,6 +537,7 @@
     const s = sheet(r.nr, r.typ === 'storno' ? 'Stornorechnung' : 'Rechnung', `
       <div class="wrap sec">
         ${o.neu ? `<div class="banner" style="margin-top:0"><span><b>Fertig.</b> Die Rechnung hat die Nummer ${esc(r.nr)}${demo() ? '' : ' und liegt als PDF in Drive'}.${k.email ? ' Jetzt per Mail an ' + esc(k.email) + ' senden?' : ''}</span>${k.email ? '<button class="btn small" data-mail="1">Per Mail senden</button>' : ''}</div>` : ''}
+        ${r.test ? '<div class="banner re-test" style="margin-top:0;margin-bottom:12px"><span><b>Testrechnung.</b> Zählt nirgends mit. Löschen geht in der Administration unter Testmodus.</span></div>' : ''}
         ${!ok ? '<div class="banner" style="background:#f6dcd7"><span><b>Achtung:</b> Die gespeicherten Angaben passen nicht zur Prüfsumme. Die Datei wurde außerhalb der Kartei verändert.</span></div>' : ''}
         <div class="row between" style="margin-top:${o.neu ? '14px' : '0'}"><div><span class="label">Kundin</span><br><b>${esc(k.name)}</b>${r.kid ? ` <button class="re-link" data-akte="${esc(r.kid)}">Akte öffnen</button>` : ''}<br><span class="cmeta">${esc([k.strasse, [k.plz, k.ort].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</span></div>${pill(r)}</div>
         <div class="facts"><div><span class="label">Rechnungsdatum</span><br>${fmt(r.datum)}</div><div><span class="label">Behandlung</span><br>${fmt(r.leistungsdatum)}</div>
@@ -527,7 +576,7 @@
       : `Hallo ${vor},\n\nvielen Dank für deinen Besuch. Im Anhang findest du deine Rechnung ${r.nr} über ${eur(r.summe)}.${r.bezahlt ? ' Der Betrag ist schon bezahlt, du musst nichts mehr tun.' : (zielTage(r) > 0 ? ' Bitte überweise den Betrag bis ' + fmt(faellig(r)) + '.' : ' Der Betrag ist sofort fällig, die Bankverbindung steht auf der Rechnung.')}\n\nLiebe Grüße\n${C.INHABERIN || 'Kati'}\n\n${S.name} ${S.inh}\n${S.adr}\n${[S.tel, S.web].filter(Boolean).join(' · ')}`;
     const s = sheet('Per Mail senden', r.nr, `<div class="wrap sec">
       <div class="field"><label for="reMa">An</label><input id="reMa" type="email" value="${esc(k.email || '')}"></div>
-      <div class="field" style="margin-top:10px"><label for="reMb">Betreff</label><input id="reMb" value="${esc((r.typ === 'storno' ? 'Stornorechnung ' : 'Deine Rechnung ') + r.nr)}"></div>
+      <div class="field" style="margin-top:10px"><label for="reMb">Betreff</label><input id="reMb" value="${esc((r.test ? 'TEST: ' : '') + (r.typ === 'storno' ? 'Stornorechnung ' : 'Deine Rechnung ') + r.nr)}"></div>
       <div class="field" style="margin-top:10px"><label for="reMt">Text</label><textarea id="reMt" rows="11">${esc(text)}</textarea></div>
       <p class="cmeta" style="margin:10px 0 0">Anhang: <b>${esc(pdfName(r))}</b> · Absender: info@facecolorconcept.de</p></div>`,
       `<button class="btn ghost" id="reMz">Zurück</button><button class="btn" id="reMs">Senden</button>`);
@@ -661,10 +710,10 @@
       s.$('#stInhalt').innerHTML = `<div class="wrap sec">
         <div class="chips">${ZR.filter(z => z[0] !== 'alles').map(([k, l]) => `<button type="button" class="chip ${zr === k ? 'on' : ''}" data-zr="${k}">${esc(l)}</button>`).join('')}${jahre.filter(j => j !== String(new Date().getFullYear())).map(j => `<button type="button" class="chip ${zr === j ? 'on' : ''}" data-zr="${j}">${j}</button>`).join('')}</div>
         <div class="kpis" style="margin-top:14px"><div class="panel kpi"><b>${esc(eurKurz(ein.reduce((a, r) => a + r.summe, 0)))}</b><span>eingenommen (${ein.length} Rechnungen)</span></div>
-          ${Object.entries(jeArt).slice(0, 2).map(([a, v]) => `<div class="panel kpi"><b>${esc(eurKurz(v))}</b><span>davon ${esc(a)}</span></div>`).join('')}</div>
+          ${Object.entries(jeArt).slice(0, 3).map(([a, v]) => `<div class="panel kpi"><b>${esc(eurKurz(v))}</b><span>davon ${esc(a)}</span></div>`).join('')}</div>
         ${offen.length ? `<div class="banner"><span><b>${offen.length} noch offen</b> über ${esc(eur(offen.reduce((a, r) => a + r.summe, 0)))}. Die zählen erst, wenn das Geld da ist.</span></div>` : ''}
         <p class="cmeta" style="margin:14px 0 0">Die Tabelle enthält alle ${geschrieben.length} Rechnungen und Stornos aus dem Zeitraum mit Nummer, Datum, Kundin, Betrag, Bezahlt am, Zahlart und SumUp-Code. Sie öffnet sich in Excel, Numbers oder Google Tabellen. ${demo() ? '' : 'Die PDFs liegen in Drive im Ordner „Rechnungen“.'}</p>
-        <p class="cmeta" style="margin:8px 0 0">Bareinnahmen sind nicht dabei, weil die Kartei kein Bargeld erfasst.</p></div>`;
+        <p class="cmeta" style="margin:8px 0 0">Bar bezahlte Rechnungen sind dabei (Zahlart „Bar“). Bargeld ohne Rechnung kennt die Kartei nicht.</p>${testAn() ? '<p class="cmeta" style="margin:8px 0 0"><b>Testmodus:</b> Du siehst hier nur Testrechnungen.</p>' : ''}</div>`;
       s.$$('[data-zr]').forEach(b => b.onclick = () => { zr = b.dataset.zr; zeichnen(); });
     }
     s.$('#stCsv').onclick = () => {
@@ -715,7 +764,7 @@
       E.ziel = zahl(E.ziel) != null ? Math.max(0, Math.round(zahl(E.ziel))) : 0; E.praefix = String(E.praefix || '').trim();
       E.leistungen = E.leistungen.filter(l => String(l.name || '').trim());
       const b = e.currentTarget; b.disabled = true;
-      try { await aendern(() => { const seit = D.einst.seit; D.einst = Object.assign(D.einst, E, { seit: seit || E.seit || '' }); }); toast('Gespeichert'); s.zu(); nachAenderung(); }
+      try { await aendernEcht(Q => { const seit = Q.einst.seit, tm = Q.einst.testmodus; Q.einst = Object.assign(Q.einst, E, { seit: seit || E.seit || '', testmodus: tm }); }); toast('Gespeichert'); s.zu(); nachAenderung(); }
       catch (x) { toast(x.message, true); b.disabled = false; }
     };
     zeichnen();
@@ -749,6 +798,7 @@
         <button class="re-gross ghost" id="reSteuer"><span>${ICON.ordner}</span><b>Für die Steuer</b></button>
         <button class="re-gross ghost" id="reEin"><span>${ICON.zahnrad}</span><b>Einstellungen</b></button>
       </div>
+      ${testAn() ? `<div class="banner re-test" style="margin-top:0"><span><b>Testmodus an.</b> Hier stehen nur Testrechnungen (${D.liste.length}). Sie zählen nirgends mit.</span><span class="row" style="gap:8px">${D.liste.length ? '<button class="btn ghost small" id="reTestLeer">Alle löschen</button>' : ''}<button class="btn small" id="reTestAus">Testmodus beenden</button></span></div>` : ''}
       ${einrichten ? `<div class="banner" style="margin-top:0"><span><b>Einmal einrichten:</b> ${[!D.einst.steuernr && 'Steuernummer', !D.einst.iban && 'Bankverbindung'].filter(Boolean).join(' und ')} fehlen noch. Ab 250 € ist die Steuernummer Pflicht.</span><button class="btn small" id="reEin2">Jetzt eintragen</button></div>` : ''}
       <div class="kpis">
         <button type="button" class="panel kpi tap" data-rf="offen"><b>${esc(eurKurz(offen.reduce((a, r) => a + r.summe, 0)))}</b><span>offen · ${offen.length} ${offen.length === 1 ? 'Rechnung' : 'Rechnungen'}${ueber.length ? ', ' + ueber.length + ' überfällig' : ''}</span></button>
@@ -773,6 +823,8 @@
     el.querySelector('#reSteuer').onclick = () => steuer();
     el.querySelector('#reEin').onclick = () => einstellungen();
     const e2 = el.querySelector('#reEin2'); if (e2) e2.onclick = () => einstellungen();
+    const ta = el.querySelector('#reTestAus'); if (ta) ta.onclick = async () => { ta.disabled = true; try { await FCC.rechnungTest.schalten(false); toast('Testmodus beendet. Neue Rechnungen sind wieder echt.'); } catch (e) { toast(e.message, true); ta.disabled = false; } };
+    const tl = el.querySelector('#reTestLeer'); if (tl) zweiTipps(tl, 'Wirklich alle löschen?', async () => { const n = await FCC.rechnungTest.leeren(); toast(n === 1 ? '1 Testrechnung gelöscht' : n + ' Testrechnungen gelöscht'); });
     $$('[data-hilfe]').forEach(b => b.onclick = () => FCC.hilfe && FCC.hilfe(b.dataset.hilfe));
     $$('[data-rf]').forEach(b => b.onclick = () => { if (b.dataset.rf === 'entwurf' && !entw.length && ohne.length) { el.querySelector('#reOhne').scrollIntoView({ behavior: 'smooth' }); return; } st.filter = b.dataset.rf; if (b.dataset.zr) st.zr = b.dataset.zr; render().then(() => el.querySelector('#reTab').scrollIntoView({ behavior: 'smooth', block: 'start' })); });
     $$('[data-filter]').forEach(b => b.onclick = () => { st.filter = b.dataset.filter; render(); });
@@ -811,10 +863,10 @@
 
   // ---------- Übersicht „Jetzt dran“ ----------
   FCC.rechnungTodos = e => {
-    if (!D) return [];
+    if (!ECHT) return [];
     const out = [];
-    D.liste.filter(r => r.kid === e.id && status(r) === 'ueberfaellig').forEach(r => out.push({ e, sev: 'warn', prio: 0.5, txt: `Rechnung ${r.nr} über ${eur(r.summe)} seit ${fmt(r.datum)} offen` }));
-    const o = ohneRechnung(e).filter(b => b.d >= plusTage(heute(), -30));
+    ECHT.liste.filter(r => r.kid === e.id && status(r) === 'ueberfaellig').forEach(r => out.push({ e, sev: 'warn', prio: 0.5, txt: `Rechnung ${r.nr} über ${eur(r.summe)} seit ${fmt(r.datum)} offen` }));
+    const o = ohneRechnung(e, ECHT).filter(b => b.d >= plusTage(heute(), -30));
     if (o.length) out.push({ e, sev: 'due', prio: 1.5, txt: `${o[0].a} am ${fmt(o[0].d)}: noch keine Rechnung` });
     return out;
   };
@@ -834,6 +886,7 @@
     D.einst.steuernr = '32/123/45678'; D.einst.iban = 'DE89 3704 0044 0532 0130 00'; D.einst.bic = 'COBADEFFXXX'; D.einst.bank = 'Beispielbank';
     const studio = studioJetzt(); const y = new Date().getFullYear();
     const mk = async (o) => { const r = Object.assign({ id: uid(), typ: 'rechnung', ziel: 0, studio, log: [] }, o); r.summe = summe(r.pos); r.pdfZahlung = zahlungsText(r); if (r.nr) r.hash = await pruefsumme(r); r.log = [{ zeit: (r.datum || heute()) + 'T11:00', was: r.nr ? 'abgeschlossen' : 'Entwurf gespeichert' }]; if (r.bezahlt) r.log.push({ zeit: r.bezahlt.datum + 'T11:00', was: 'bezahlt (' + r.bezahlt.art + ')' }); return r; };
+    D = ECHT;
     D.liste = [
       await mk({ nr: `RE-${y}-001`, kid: 'demo1', bid: 'b2', kunde: { name: 'Laura Beispiel', strasse: '', plz: '', ort: '', email: 'laura@beispiel.de' }, datum: t(30), leistungsdatum: t(30), pos: [{ text: 'Lash Lift mit Färben', menge: 1, preis: 75 }], bezahlt: { art: 'Karte (SumUp)', datum: t(30) } }),
       await mk({ nr: `RE-${y}-002`, kid: 'demo2', kunde: { name: 'Sandra Muster', strasse: 'Hauptstraße 12', plz: '74931', ort: 'Lobbach', email: '' }, datum: t(20), leistungsdatum: t(20), pos: [{ text: 'Powder Brows', menge: 1, preis: 320 }] }),
@@ -881,7 +934,8 @@
     .re-scharf{background:var(--bad)!important;border-color:var(--bad)!important;color:#fff!important}
     .re-schritte{margin:12px 0 0;padding-left:22px;line-height:1.6}.re-schritte li{margin-bottom:6px}
     .pill.bad{color:var(--bad);border-color:currentColor}
-    .kpi.tap{cursor:pointer;font:inherit;color:inherit;text-align:left;width:100%}`;
+    .kpi.tap{cursor:pointer;font:inherit;color:inherit;text-align:left;width:100%}
+    .re-test{border:1.5px dashed var(--rose)}.pill.re-tp{color:var(--rose-ink);border-style:dashed}`;
   document.head.append(css);
 
   FCC.register && FCC.register({

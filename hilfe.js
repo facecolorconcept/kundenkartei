@@ -205,29 +205,32 @@
       '<b>Am schnellsten aus der Akte</b>: Nach dem Speichern des Bogens steht in der Akte unter <b>Rechnungen</b> „hat noch keine Rechnung“. Ein Tipp auf <b>Rechnung schreiben</b>, und Kundin, Leistung, Datum und Preis aus dem Bogen sind schon drin.',
       'Ohne Akte: Bereich <b>Rechnungen</b>, Kachel <b>Neue Rechnung</b>, Namen eintippen und die Kundin antippen.',
       '<b>Leistung</b>: Oben die Gruppe wählen (PMU, Brauen & Wimpern, Waxing) und die Kachel antippen. Zweimal tippen heißt Menge 2. Preis und Text kannst du in der Zeile ändern, zum Beispiel für das Model-Special.',
-      '<b>Schon bezahlt?</b> Hat die Kundin mit Karte über SumUp gezahlt, bleibt „Ja, mit Karte (SumUp)“ markiert. Zahlt sie später per Überweisung, tippst du „Nein, noch offen“: Dann stehen deine Bankdaten auf dem PDF.',
+      '<b>Schon bezahlt?</b> Hat die Kundin mit Karte über SumUp gezahlt, bleibt „Ja, mit Karte (SumUp)“ markiert. Hat sie bar gezahlt, tippst du <b>„Ja, bar erhalten“</b>. Zahlt sie später per Überweisung, tippst du „Nein, noch offen“: Dann stehen deine Bankdaten auf dem PDF.',
       '<b>Abschließen</b> (zweimal tippen): Die Rechnung bekommt ihre Nummer, zum Beispiel RE-2026-001, und liegt als PDF in Drive unter <b>Rechnungen</b>. Danach lässt sie sich nicht mehr ändern. Unten steht, was noch fehlt.',
       '<b>Per Mail</b>: Gleich danach fragt die Kartei, ob die Rechnung an die Kundin gehen soll. Text prüfen, <b>Senden</b>. Absender ist info@facecolorconcept.de.',
-      '<b>Überweisung eingegangen</b>: Rechnung antippen, unter „Zahlung eingegangen?“ das Datum wählen und <b>Überweisung</b> antippen.',
+      '<b>Geld später bekommen</b>: Rechnung antippen, unter „Zahlung eingegangen?“ das Datum wählen und <b>Überweisung</b>, <b>Bar</b> oder <b>Karte</b> antippen.',
       '<b>SumUp abgleichen</b> (einmal im Monat): In SumUp die Transaktionen als CSV herunterladen, hier auswählen, <b>Alle abhaken</b>. Zahlungen ohne Rechnung stehen darunter, mit einem Tipp schreibst du die fehlende Rechnung.',
       '<b>Fehler auf der Rechnung</b>: Rechnung antippen, ganz unten <b>Stornieren</b>. Die Kartei schreibt eine Stornorechnung mit eigener Nummer. Danach eine neue, richtige Rechnung schreiben.',
-      '<b>Für die Steuer</b>: Zeitraum wählen, <b>Liste herunterladen</b>. Die Tabelle zeigt alle Rechnungen mit Betrag, Bezahlt am, Zahlart und SumUp-Code.'
+      '<b>Für die Steuer</b>: Zeitraum wählen, <b>Liste herunterladen</b>. Die Tabelle zeigt alle Rechnungen mit Betrag, Bezahlt am, Zahlart (Karte, Bar, Überweisung) und SumUp-Code.',
+      '<b>Erst mal ausprobieren?</b> In der <b>Administration</b> die Kachel <b>Testmodus</b> antippen und einschalten. Dann bekommen Rechnungen TEST-Nummern und lassen sich danach alle löschen.'
     ], faq: [
       ['Was muss einmal eingerichtet werden?', 'Unter Einstellungen deine Steuernummer und deine Bankverbindung. Ab 250 € muss die Steuernummer auf der Rechnung stehen, ebenso die Anschrift der Kundin. Die Kartei lässt dich vorher nicht abschließen.'],
       ['Warum steht keine Umsatzsteuer drauf?', 'Als Kleinunternehmerin nach § 19 UStG berechnest du keine Umsatzsteuer. Der Satz „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ steht automatisch auf jeder Rechnung.'],
-      ['Warum kann ich keine Barzahlung eintragen?', 'Ein Programm, das Barzahlungen aufzeichnet, kann als elektronische Kasse gelten. Dann wäre eine zertifizierte Sicherheitseinrichtung (TSE) nötig. Bargeld bitte weiter wie bisher getrennt aufschreiben, bis das mit einer Steuerberatung geklärt ist.'],
-      ['Kann ich eine Rechnung löschen?', 'Entwürfe ja, abgeschlossene Rechnungen nie. Das schreibt das Finanzamt so vor. Fehler korrigierst du mit Stornieren.'],
+      ['Die Kundin zahlt bar. Was tippe ich?', 'Beim Schreiben „Ja, bar erhalten“. Auf dem PDF steht dann „Betrag am … bar erhalten“. In der Liste für die Steuer steht die Zahlart „Bar“. Die Kartei vermerkt nur, wie die Rechnung bezahlt wurde. Sie ist keine Kasse und zählt kein Wechselgeld. Frag deine Steuerberatung einmal, ob dir das so reicht.'],
+      ['Wie probiere ich etwas aus, ohne eine echte Rechnung zu schreiben?', 'Administration, Kachel Testmodus, einschalten. Alle Rechnungen bekommen dann TEST-Nummern und ein Wasserzeichen und zählen nirgends mit. Danach „Testrechnungen löschen“ und den Testmodus beenden. Oben im Bereich Rechnungen siehst du immer, ob er an ist.'],
+      ['Kann ich eine Rechnung löschen?', 'Entwürfe ja, abgeschlossene Rechnungen nie. Das schreibt das Finanzamt so vor. Fehler korrigierst du mit Stornieren. Testrechnungen aus dem Testmodus darfst du jederzeit löschen.'],
       ['Wann muss die Kundin zahlen?', 'Sofort. Ohne andere Absprache ist eine Rechnung nach dem Gesetz sofort fällig. Auf der Rechnung steht außerdem: Wer innerhalb von 30 Tagen nicht zahlt, kommt ohne Mahnung in Verzug. Bei Privatkundinnen gilt das nur mit genau diesem Hinweis. Ein anderes Zahlungsziel stellst du unter Einstellungen ein.'],
       ['Wie lange muss ich Rechnungen aufheben?', 'Acht Jahre, gezählt ab Ende des Jahres, in dem die Rechnung geschrieben wurde. Die PDFs liegen in Drive und sind in deiner Sicherung enthalten.'],
       ['Was passiert mit den alten Rechnungen aus Lexware?', 'Die bleiben in Lexware bzw. als PDF-Export bei dir. Nimm hier ein anderes Kürzel als in Lexware (zum Beispiel FCC-), dann gibt es keine Nummer doppelt.']
-    ], tipp: 'Die Kartei ersetzt das Rechnungsschreiben. Die Steuererklärung und ein Kassenbuch für Bargeld macht sie nicht. Lass den Ablauf einmal von einer Steuerberatung anschauen, bevor du Lexware kündigst.' },
-    { id: 'admin', t: 'Administration', k: 'Material, Mail-Texte, Sicherung', s: [
-      'Tippe auf <b>Administration</b> (am iPhone unten ganz rechts, am Notebook in der Leiste links). Drei Kacheln: <b>Sicherung</b>, <b>Material</b> und <b>Mail-Texte</b>.',
+    ], tipp: 'Die Kartei ersetzt das Rechnungsschreiben. Die Steuererklärung macht sie nicht, und ein Kassenbuch für Bargeld ohne Rechnung auch nicht. Lass den Ablauf einmal von einer Steuerberatung anschauen, bevor du Lexware kündigst.' },
+    { id: 'admin', t: 'Administration', k: 'Material, Mail-Texte, Sicherung, Testmodus', s: [
+      'Tippe auf <b>Administration</b> (am iPhone unten ganz rechts, am Notebook in der Leiste links). Vier Kacheln: <b>Sicherung</b>, <b>Material</b>, <b>Mail-Texte</b> und <b>Testmodus</b>.',
       '<b>Material</b>: Oben zwischen Pigmente, Geräte und Nadeln & Module wechseln. <b>+ Pigment</b> öffnet das Formular: Name, Marke, Farbe, Bereich, Charge und Haltbar bis. Pro Flasche mit eigener Charge ein Eintrag.',
       'Der <b>Stern</b> macht einen Eintrag zum Favoriten, er steht dann im Bogen vorne. Überschriften antippen sortiert, das Suchfeld filtert.',
       '<b>Aufgebraucht</b>: Eintrag ändern, dann <b>Aufgebraucht / nicht mehr nutzen</b>. Er verschwindet aus dem Bogen, bleibt aber für die Rückverfolgung gespeichert.',
       '<b>Rückruf eines Herstellers</b>: In der Spalte <b>Kundinnen</b> steht, wie viele Kundinnen diese Charge bekommen haben. Ein Tipp zeigt sie in der Kartei.',
-      '<b>Mail-Texte</b>: Pflegehinweise je Behandlung und Erinnerungen. Aufklappen, Text ändern, Speichern. <b>Standardtext wiederherstellen</b> holt den ursprünglichen Text zurück.'
+      '<b>Mail-Texte</b>: Pflegehinweise je Behandlung und Erinnerungen. Aufklappen, Text ändern, Speichern. <b>Standardtext wiederherstellen</b> holt den ursprünglichen Text zurück.',
+      '<b>Testmodus</b>: Einschalten, dann Rechnungen ausprobieren. Sie bekommen TEST-Nummern und zählen nirgends mit. Danach <b>Testrechnungen löschen</b> und <b>Testmodus beenden</b>.'
     ], tipp: 'Die Pflegetexte stammen aus deinen Formularen. Bitte prüf vor allem den Text für Lippen und ergänze, was du dort zusätzlich sagst.' },
     { id: 'sicherung', t: 'Sicherung auf dem Rechner', k: 'Alles verschlüsselt, mit eigenem Passwort', s: [
       'Am besten am <b>Notebook</b>: <b>Administration</b> öffnen und auf <b>Sicherung</b> tippen.',

@@ -1,4 +1,4 @@
-// Modul „Administration“: Material-Bibliothek, Mail-Texte und Sicherung.
+// Modul „Administration“: Material-Bibliothek, Mail-Texte, Sicherung und Testmodus für Rechnungen.
 // Material und Texte liegen als JSON im Drive-Ordner „Administration“ (nie als Kundinnen-Akte gelesen).
 // Die Sicherung lädt alle Dateien der Kartei aus Drive, packt sie in eine ZIP-Datei und verschlüsselt sie
 // im Browser mit deinem Passwort (AES-256-GCM, Schlüssel aus PBKDF2 mit 600.000 Runden).
@@ -263,30 +263,71 @@ input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #e7dfd
   const KACHELN = [
     { k: 'sicherung', l: 'Sicherung', t: 'Alles verschlüsselt auf deinen Rechner', icon: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>' },
     { k: 'material', l: 'Material', t: 'Pigmente, Geräte, Nadeln', icon: '<path d="M9 3h6M10 3v4l-4 9a3 3 0 0 0 2.7 4.3h6.6A3 3 0 0 0 18 16l-4-9V3"/><path d="M7.5 13h9"/>' },
-    { k: 'texte', l: 'Mail-Texte', t: 'Pflegehinweise und Erinnerungen', icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>' }
+    { k: 'texte', l: 'Mail-Texte', t: 'Pflegehinweise und Erinnerungen', icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>' },
+    { k: 'test', l: 'Testmodus', t: 'Rechnungen gefahrlos ausprobieren', icon: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 12.5l2 2 4-4"/>' }
   ];
+
+  // ---------- Testmodus ----------
+  // Schaltet die Rechnungen auf eine eigene Testdatei um (siehe rechnung.js). Echte Rechnungen bleiben unberührt.
+  function testHtml() {
+    const T = FCC.rechnungTest;
+    if (!T) return '<div class="panel card"><p class="cmeta" style="margin:0">Der Bereich Rechnungen ist nicht geladen.</p></div>';
+    const an = T.an(), n = T.anzahl();
+    return `<div class="panel card">
+      <div class="row between"><h2>Testmodus für Rechnungen</h2><span class="pill ${an ? 'warn' : ''}">${an ? 'an' : 'aus'}</span></div>
+      <ul class="re-schritte" style="margin-top:10px">
+        <li>Rechnungen bekommen eine <b>TEST-Nummer</b> (zum Beispiel TEST-2026-001). Deine echten Nummern laufen ungestört weiter.</li>
+        <li>Auf dem PDF steht groß <b>„TEST · KEINE GÜLTIGE RECHNUNG“</b>. Mail an dich selbst geht.</li>
+        <li>Testrechnungen zählen nirgends mit: nicht bei der Steuer, nicht im Umsatz, nicht im Marketing.</li>
+        <li>Fertig? Testrechnungen löschen und den Testmodus ausschalten.</li>
+      </ul>
+      <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="adTest">${an ? 'Testmodus beenden' : 'Testmodus einschalten'}</button>
+        ${an ? '<button class="btn ghost" id="adTestRe">Zu den Rechnungen</button>' : ''}
+        ${n ? `<button class="btn ghost" id="adTestLeer">${n === 1 ? '1 Testrechnung' : n + ' Testrechnungen'} löschen</button>` : ''}
+      </div>
+      ${st.testMeldung ? `<p class="banner" role="status">${esc(st.testMeldung)}</p>` : ''}
+    </div>`;
+  }
   async function render() {
     const el = document.getElementById('mod-admin');
     if (!el || !window.Store) return;
-    await Promise.all([FCC.materialLaden(), einstellungen(), FCC.mailTexte ? FCC.mailTexte.laden().then(t => { if (!texteEdit) texteEdit = JSON.parse(JSON.stringify(t || {})); }) : null]);
+    await Promise.all([FCC.materialLaden(), einstellungen(), FCC.rechnungenLaden ? FCC.rechnungenLaden().catch(() => null) : null, FCC.mailTexte ? FCC.mailTexte.laden().then(t => { if (!texteEdit) texteEdit = JSON.parse(JSON.stringify(t || {})); }) : null]);
     if (FCC.current && FCC.current() !== 'admin') return;
     const teil = st.teil;
     const tage = einst.letzteSicherung ? Math.floor((Date.now() - new Date(einst.letzteSicherung + 'T12:00')) / 864e5) : null;
-    const zaehl = { sicherung: einst.letzteSicherung ? (tage > 30 ? 'älter als 30 Tage' : 'vom ' + fmt(einst.letzteSicherung)) : 'noch keine', material: `${MAT.pigmente.filter(x => !x.aus).length} Pigmente · ${MAT.geraete.filter(x => !x.aus).length} Geräte · ${MAT.nadeln.filter(x => !x.aus).length} Nadeln`, texte: `${Object.keys(texteEdit || {}).length} angepasst` };
+    const zaehl = { sicherung: einst.letzteSicherung ? (tage > 30 ? 'älter als 30 Tage' : 'vom ' + fmt(einst.letzteSicherung)) : 'noch keine', material: `${MAT.pigmente.filter(x => !x.aus).length} Pigmente · ${MAT.geraete.filter(x => !x.aus).length} Geräte · ${MAT.nadeln.filter(x => !x.aus).length} Nadeln`, texte: `${Object.keys(texteEdit || {}).length} angepasst`, test: FCC.rechnungTest && FCC.rechnungTest.an() ? 'an · ' + FCC.rechnungTest.anzahl() + ' Testrechnungen' : 'aus' };
     el.innerHTML = `
       <div class="hello"><div class="row" style="gap:8px"><h1>Administration</h1><button class="qhelp" data-hilfe="admin" aria-label="Hilfe zur Administration" title="Hilfe">?</button></div>
         <p>Einstellungen, die du selten brauchst. Tippe auf eine Kachel.</p></div>
       <div class="ad-kacheln">${KACHELN.map(k => `<button type="button" class="panel ad-kachel ${teil === k.k ? 'on' : ''}" data-teil="${k.k}" aria-expanded="${teil === k.k}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k.icon}</svg>
-        <b>${esc(k.l)}</b><span>${esc(k.t)}</span><em class="${k.k === 'sicherung' && (tage == null || tage > 30) ? 'ad-warn' : ''}">${esc(zaehl[k.k])}</em></button>`).join('')}</div>
-      <div id="adTeil">${teil === 'material' ? materialHtml() : teil === 'texte' ? texteHtml() : teil === 'sicherung' ? sicherungHtml() : ''}</div>`;
+        <b>${esc(k.l)}</b><span>${esc(k.t)}</span><em class="${(k.k === 'sicherung' && (tage == null || tage > 30)) || (k.k === 'test' && FCC.rechnungTest && FCC.rechnungTest.an()) ? 'ad-warn' : ''}">${esc(zaehl[k.k])}</em></button>`).join('')}</div>
+      <div id="adTeil">${teil === 'material' ? materialHtml() : teil === 'texte' ? texteHtml() : teil === 'sicherung' ? sicherungHtml() : teil === 'test' ? testHtml() : ''}</div>`;
     binden(el);
   }
 
   function binden(el) {
     const $ = s => el.querySelector(s), $$ = s => el.querySelectorAll(s);
     $$('[data-hilfe]').forEach(b => b.onclick = () => FCC.hilfe && FCC.hilfe(b.dataset.hilfe));
-    $$('[data-teil]').forEach(b => b.onclick = () => { st.teil = st.teil === b.dataset.teil ? null : b.dataset.teil; st.edit = null; render(); });
+    $$('[data-teil]').forEach(b => b.onclick = () => { st.teil = st.teil === b.dataset.teil ? null : b.dataset.teil; st.edit = null; st.testMeldung = ''; render(); });
+    // Testmodus
+    const tb = $('#adTest'); if (tb) tb.onclick = async () => {
+      const an = !FCC.rechnungTest.an(); tb.disabled = true;
+      try { await FCC.rechnungTest.schalten(an); st.testMeldung = an ? 'Testmodus ist an. Im Bereich Rechnungen steht oben ein Hinweis.' : 'Testmodus ist aus. Neue Rechnungen sind wieder echt.'; }
+      catch (e) { toast(e.message, true); }
+      render();
+    };
+    const tr = $('#adTestRe'); if (tr) tr.onclick = () => FCC.show && FCC.show('rechnungen');
+    const tl = $('#adTestLeer'); if (tl) {
+      let scharf = false; const alt = tl.textContent;
+      tl.onclick = async () => {
+        if (!scharf) { scharf = true; tl.textContent = 'Wirklich löschen?'; setTimeout(() => { if (scharf) { scharf = false; tl.textContent = alt; } }, 4000); return; }
+        scharf = false; tl.disabled = true;
+        try { const n = await FCC.rechnungTest.leeren(); st.testMeldung = n === 1 ? '1 Testrechnung gelöscht.' : n + ' Testrechnungen gelöscht.'; } catch (e) { toast(e.message, true); }
+        render();
+      };
+    }
     // Material
     $$('[data-mtab]').forEach(b => b.onclick = () => { st.tab = b.dataset.mtab; st.such = ''; st.sort = 'name'; st.dir = 1; st.edit = null; render(); });
     $$('[data-msort]').forEach(b => b.onclick = () => { const k = b.dataset.msort; if (st.sort === k) st.dir *= -1; else { st.sort = k; st.dir = 1; } render(); });
@@ -365,7 +406,7 @@ input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #e7dfd
 
   const css = document.createElement('style');
   css.textContent = `
-    .ad-kacheln{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .ad-kacheln{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     @media(max-width:620px){.ad-kacheln{grid-template-columns:minmax(0,1fr)}}
     .ad-kachel{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto auto;gap:2px 12px;text-align:left;padding:16px;font:inherit;color:inherit;cursor:pointer;transition:transform .15s,border-color .15s}
     .ad-kachel:hover{transform:translateY(-2px);border-color:var(--rose)}.ad-kachel.on{border-color:var(--rose);background:var(--rose-soft)}

@@ -905,7 +905,7 @@
         abs.split(' ').forEach(wort => {
           const n = z ? z + ' ' + wort : wort;
           if (breite(n, size, f) > max && z) { out.push(z); z = wort; } else z = n;
-          while (breite(z, size, f) > max && z.length > 1) { let k = z.length - 1; while (k > 1 && breite(z.slice(0, k), size, f) > max) k--; out.push(z.slice(0, k)); z = z.slice(k); }
+          while (breite(z, size, f) > max && z.length > 1) { let lo = 1, hi = z.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (breite(z.slice(0, m), size, f) > max) hi = m - 1; else lo = m; } out.push(z.slice(0, lo)); z = z.slice(lo); }
         });
         out.push(z);
       });
@@ -1187,7 +1187,7 @@
       String(text).split('\n').forEach(abs => {
         let z = '';
         abs.split(' ').forEach(w => { const n = z ? z + ' ' + w : w; if (breite(n, size, f) > max && z) { out.push(z); z = w; } else z = n;
-          while (breite(z, size, f) > max && z.length > 1) { let k = z.length - 1; while (k > 1 && breite(z.slice(0, k), size, f) > max) k--; out.push(z.slice(0, k)); z = z.slice(k); } });
+          while (breite(z, size, f) > max && z.length > 1) { let lo = 1, hi = z.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (breite(z.slice(0, m), size, f) > max) hi = m - 1; else lo = m; } out.push(z.slice(0, lo)); z = z.slice(lo); } });
         out.push(z);
       });
       return out;

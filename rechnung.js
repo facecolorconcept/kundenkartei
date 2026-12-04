@@ -718,7 +718,7 @@
     }
     s.$('#stCsv').onclick = () => {
       const { von, bis, geschrieben } = daten();
-      const z = v => { const x = String(v == null ? '' : v); return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+      const z = v => { let x = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(x) && !/^-?\d+(,\d+)?$/.test(x)) x = "'" + x; return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
       const zahlDe = n => (n || 0).toFixed(2).replace('.', ',');
       const kopf = ['Nummer', 'Art', 'Rechnungsdatum', 'Leistungsdatum', 'Kundin', 'Leistung', 'Betrag in Euro', 'Status', 'Bezahlt am', 'Zahlart', 'SumUp-Code', 'Storno zu', 'Prüfsumme'];
       const zeilen = geschrieben.sort((a, b) => a.nr.localeCompare(b.nr, 'de', { numeric: true })).map(r => [r.nr, r.typ === 'storno' ? 'Storno' : 'Rechnung', fmt(r.datum), fmt(r.leistungsdatum), r.kunde.name, r.pos.map(p => (p.menge !== 1 ? p.menge + ' x ' : '') + p.text).join(', '), zahlDe(r.summe), STATUS[status(r)][0], r.bezahlt ? fmt(r.bezahlt.datum) : '', r.bezahlt ? r.bezahlt.art : '', r.bezahlt && r.bezahlt.sumup || '', r.stornoVonNr || '', r.hash || '']);

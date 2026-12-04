@@ -146,8 +146,9 @@
 
     signOut() {
       try { if (this.token) google.accounts.oauth2.revoke(this.token, () => {}); } catch (e) {}
+      try { if (this.mailTok && this.mailTok.t) google.accounts.oauth2.revoke(this.mailTok.t, () => {}); } catch (e) {}
       try { localStorage.removeItem('fcc_tok'); } catch (e) {}
-      this.token = null;
+      this.token = null; this.mailTok = null;
     },
 
     // Gemerkte Anmeldung laden; true, wenn sie noch gültig ist
@@ -491,6 +492,7 @@
       return (this._absender = (r.user && r.user.emailAddress) || '');
     },
     async mailSenden({ an, betreff, text, anhang }) {
+      if (!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(String(an || ''))) throw new Error('Ungültige E-Mail-Adresse: ' + String(an || '').slice(0, 60));
       const tok = await this.mailToken();
       const b64 = async blob => { const u = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s).replace(/.{76}/g, '$&\r\n'); };
       const utf8b64 = t => btoa(unescape(encodeURIComponent(t)));

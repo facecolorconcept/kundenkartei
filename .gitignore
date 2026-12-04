@@ -1,0 +1,25 @@
+# Nie hochladen: Einstellungen von KI-Werkzeugen, Zugangsdaten, Kundendaten
+.claude/
+settings.local.json
+.mcp.json
+CLAUDE.md
+.cursor/
+.vscode/
+.idea/
+.env*
+*.pem
+*.key
+id_rsa*
+node_modules/
+__pycache__/
+test-results/
+playwright-report/
+*.map
+*.bak
+*.zip
+.DS_Store
+*.csv
+*.pdf
+daten/
+export/
+sicherung/

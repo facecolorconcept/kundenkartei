@@ -55,6 +55,8 @@
       const ls = FCC.letzteSicherung(); const n = ls ? days(ls) : null;
       if (n == null || n > 30) out.push({ sicherung: true, sev: 'warn', prio: -0.5, txt: ls ? `Letzte Sicherung vor ${ago(n)}, bitte neu sichern` : 'Noch keine Sicherung auf deinem Rechner' });
     }
+    // Belege und Jahresabschluss (belege.js): haben nichts mit einzelnen Kundinnen zu tun
+    if (FCC.belegTodos) out.push(...FCC.belegTodos());
     // Punkte, für die schon eine offene Aufgabe existiert, nicht doppelt zeigen
     return out.filter(x => !(x.t && x.e && FCC.aufgabeVorhanden && FCC.aufgabeVorhanden(x.e.id, x.t))).sort((a, b) => a.prio - b.prio);
   }
@@ -152,7 +154,7 @@
         <div id="dashAufg"></div>
         <div class="panel card">
           <div class="row between"><div class="row" style="gap:6px"><button class="htap" data-f="todo"><h2>Jetzt dran ›</h2></button><button class="qhelp" data-hilfe="jetzt" aria-label="Hilfe zu Jetzt dran" title="Hilfe">?</button></div><span class="row" style="gap:8px">${perMail.length ? `<button class="btn ghost small" data-act="eri">Erinnerungen per Mail (${perMail.length})</button>` : ''}<span class="label">${t.length} ${t.length === 1 ? 'Punkt' : 'Punkte'}</span></span></div>
-          ${t.length ? `<ul class="todo">${tShown.map(x => x.sicherung ? `<li><span class="sev ${x.sev}" aria-hidden="true"></span><button class="who" data-act="sich"><b>Sicherung</b><span class="cmeta">${esc(x.txt)}</span></button><button class="btn ghost small" data-act="sich">Jetzt sichern</button></li>` : `<li><span class="sev ${x.sev}" aria-hidden="true"></span>${x.brows ? `<button class="who" data-brows="${esc(x.e.id)}|${esc(x.brows)}"><b>${esc(name(x.e))}</b><span class="cmeta">${esc(x.txt)}</span></button>` : person(x.e, esc(x.txt))}${wa(x.e)}${perMail.includes(x) ? `<button class="btn ghost small" data-eri="${esc(x.e.id)}|${esc(x.t)}" title="Erinnerung per Mail an ${esc(x.e.email)}">Mail</button>` : ''}${x.t && !x.brows ? `<button class="btn ghost small" data-task="${esc(x.e.id)}" data-tk="${esc(x.t)}" data-tt="${esc(x.txt)}" title="Als Aufgabe mit Erinnerung merken">Merken</button>` : ''}${x.b && x.b.id ? `<button class="btn ghost small" data-done="${esc(x.e.id)}|${esc(x.b.id)}" title="Als erledigt markieren">Erledigt</button>` : ''}</li>`).join('')}</ul>
+          ${t.length ? `<ul class="todo">${tShown.map((x, i) => x.modul ? `<li><span class="sev ${x.sev}" aria-hidden="true"></span><button class="who" data-modul="${i}"><b>${esc(x.titel)}</b><span class="cmeta">${esc(x.txt)}</span></button><button class="btn ghost small" data-modul="${i}">${esc(x.knopf)}</button></li>` : x.sicherung ? `<li><span class="sev ${x.sev}" aria-hidden="true"></span><button class="who" data-act="sich"><b>Sicherung</b><span class="cmeta">${esc(x.txt)}</span></button><button class="btn ghost small" data-act="sich">Jetzt sichern</button></li>` : `<li><span class="sev ${x.sev}" aria-hidden="true"></span>${x.brows ? `<button class="who" data-brows="${esc(x.e.id)}|${esc(x.brows)}"><b>${esc(name(x.e))}</b><span class="cmeta">${esc(x.txt)}</span></button>` : person(x.e, esc(x.txt))}${wa(x.e)}${perMail.includes(x) ? `<button class="btn ghost small" data-eri="${esc(x.e.id)}|${esc(x.t)}" title="Erinnerung per Mail an ${esc(x.e.email)}">Mail</button>` : ''}${x.t && !x.brows ? `<button class="btn ghost small" data-task="${esc(x.e.id)}" data-tk="${esc(x.t)}" data-tt="${esc(x.txt)}" title="Als Aufgabe mit Erinnerung merken">Merken</button>` : ''}${x.b && x.b.id ? `<button class="btn ghost small" data-done="${esc(x.e.id)}|${esc(x.b.id)}" title="Als erledigt markieren">Erledigt</button>` : ''}</li>`).join('')}</ul>
             ${t.length > 6 ? `<button class="btn ghost small" data-act="mehr" style="margin-top:8px">${showAll ? 'Weniger anzeigen' : `Alle ${t.length} anzeigen`}</button>` : ''}`
             : '<p class="cmeta" style="margin-top:10px">Alles erledigt. Hier erscheinen fällige Nachbehandlungen, Lash- und Brow-Lift-Erinnerungen, fehlende Fragebögen und neue Kontakte.</p>'}
         </div>
@@ -205,6 +207,7 @@
         FCC.openCustomer(e.id);
       } catch (err) { FCC.toast && FCC.toast(err.message, true); }
     };
+    el.querySelectorAll('[data-modul]').forEach(b => { b.onclick = () => tShown[+b.dataset.modul].open(); });
     el.querySelectorAll('[data-act="sich"]').forEach(b => { b.onclick = () => { FCC.show('admin'); }; });
     const eb = el.querySelector('[data-act="eri"]'); if (eb) eb.onclick = () => FCC.erinnerungMail(perMail, render);
     el.querySelectorAll('[data-eri]').forEach(b => { b.onclick = () => { const [id, tt] = b.dataset.eri.split('|'); const x = perMail.find(y => y.e.id === id && y.t === tt); if (x) FCC.erinnerungMail([x], render); }; });

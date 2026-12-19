@@ -134,6 +134,7 @@
     e.setUint32(0, 0x06054b50, true); e.setUint16(8, dateien.length, true); e.setUint16(10, dateien.length, true); e.setUint32(12, zl, true); e.setUint32(16, pos, true);
     return new Blob([...teile, ...zentral, new Uint8Array(e.buffer)], { type: 'application/zip' });
   }
+  FCC.zip = zip; // auch für das Jahrespaket in belege.js
   const ITER = 600000;
   async function schluessel(pw, salt) {
     const basis = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
@@ -179,7 +180,8 @@ input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #e7dfd
     const info = [`Sicherung ${C.STUDIO || 'Facecolorconcept'} vom ${fmt(heute())}`, '',
       `${dateien.length} Dateien aus dem Google-Drive-Ordner der Kundenkartei.`,
       'Je Kundin ein Ordner mit kundin.json (alle Angaben und Behandlungsbögen), fotos/ und dokumente/ (unterschriebene Formulare als PDF).',
-      '_verzeichnis.json ist die Kurzliste aller Kundinnen. Administration/ enthält Material, Mail-Texte und Anzahlungen.',
+      '_verzeichnis.json ist die Kurzliste aller Kundinnen. Administration/ enthält Material, Mail-Texte, Anzahlungen, Rechnungs- und Belegliste.',
+      'Rechnungen/ enthält deine Rechnungen als PDF, Belege/ deine Ausgaben je Jahr.',
       '', 'Zurückspielen: Die Ordner wieder in den Kartei-Ordner in Google Drive hochladen und in der Kartei oben auf „Aktualisieren“ tippen.',
       ...(fehler.length ? ['', 'Nicht gesichert (Fehler beim Laden):', ...fehler] : [])].join('\n');
     dateien.unshift({ pfad: 'LIESMICH.txt', daten: new TextEncoder().encode(info) });
@@ -431,7 +433,7 @@ input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #e7dfd
   document.head.append(css);
 
   FCC.register && FCC.register({
-    id: 'admin', titel: 'Administration', el: 'mod-admin', order: 10, render,
+    id: 'admin', titel: 'Administration', kurz: 'Admin', el: 'mod-admin', order: 10, render,
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
   });
 })();

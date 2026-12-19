@@ -124,6 +124,8 @@
     return pre + p2(max + 1).padStart(3, '0');
   }
   const gFinde = nr => D && D.gutscheine.find(g => String(g.nr).toUpperCase() === String(nr || '').trim().toUpperCase());
+  // Für belege.js: bezahlte Gutscheine, zu denen noch keine Rechnung geschrieben ist (sonst fehlt die Einnahme)
+  FCC.gutscheineOhneRechnung = () => (D && D.gutscheine ? D.gutscheine.filter(g => g.bezahlt && !g.rnr && !g.storniert).map(g => g.nr) : []);
   // Für rechnung.js: Gutschein prüfen, einlösen, Verkauf vermerken
   FCC.gutscheinPruefen = async nr => {
     await FCC.marketingLaden(true);

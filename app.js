@@ -213,7 +213,7 @@
   async function startApp() {
     await Store.start();
     // Material und Einstellungen aus „Administration“ im Hintergrund laden (Bogen, Übersicht)
-    Promise.all([FCC.materialLaden ? FCC.materialLaden() : null, FCC.einstellungenLaden ? FCC.einstellungenLaden() : null, FCC.rechnungenLaden ? FCC.rechnungenLaden() : null])
+    Promise.all([FCC.materialLaden ? FCC.materialLaden() : null, FCC.einstellungenLaden ? FCC.einstellungenLaden() : null, FCC.rechnungenLaden ? FCC.rechnungenLaden() : null, FCC.belegeLaden ? FCC.belegeLaden() : null])
       .then(() => { if (FCC.current && FCC.current() === 'uebersicht' && FCC.renderUebersicht) FCC.renderUebersicht(); }).catch(() => {});
     $('#login').hidden = true;
     $('#app').hidden = false;
@@ -982,7 +982,7 @@
     el.innerHTML = `<div class="banner" style="margin-top:0"><span><b>${esc(listFilter.label)}</b> · ${n} ${n === 1 ? 'Kundin' : 'Kundinnen'}</span><button class="btn ghost small" id="clearFilter">Filter aufheben</button></div>`;
     $('#clearFilter').onclick = () => { listFilter = null; sortMode = 'name'; renderList(); };
   }
-  if (FCC.register) FCC.register({ id: 'kartei', titel: 'Kundenkartei', el: 'main', order: 2, render: () => render(),
+  if (FCC.register) FCC.register({ id: 'kartei', titel: 'Kundenkartei', kurz: 'Kartei', el: 'main', order: 2, render: () => render(),
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.8-2 2-3 3.5-3s2.7 1 3.5 3M14.5 9.5h4M14.5 13h4"/></svg>' });
 
   // Hinweis „Zum Home-Bildschirm“ auf dem iPhone, solange die Kartei im Safari-Tab läuft

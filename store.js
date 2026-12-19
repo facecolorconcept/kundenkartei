@@ -244,7 +244,7 @@
       const folders = await this.find(`'${this.rootId}' in parents and mimeType='${FOLDER}' and trashed=false`);
       this.index = [];
       for (const f of folders) {
-        if (f.name === 'Administration') continue;
+        if (['Administration', 'Belege', 'Rechnungen'].includes(f.name)) continue; // keine Kundinnen-Ordner
         try {
           const files = await this.find(`'${f.id}' in parents and trashed=false and (name='kundin.json' or name='kundenakte.json')`);
           const neu = files.find(x => x.name === 'kundin.json');
@@ -339,6 +339,39 @@
       if (!this.adminIds[name]) await this.adminLesen(name);
       const r = await this.upload({ name, parent: ord, mime: 'application/json', data: JSON.stringify(obj, null, 1), fileId: this.adminIds[name] });
       this.adminIds[name] = r.id;
+    },
+
+    // ---------- Belege (Ausgaben): eigener Ordner „Belege“, getrennt von allen Kundinnen-Ordnern ----------
+    async belegOrdner(unter) {
+      this.belegIds = this.belegIds || {};
+      if (!this.belegIds['']) this.belegIds[''] = await this.folder('Belege', this.rootId);
+      if (!this.belegIds[unter]) this.belegIds[unter] = await this.folder(unter, this.belegIds['']);
+      return this.belegIds[unter];
+    },
+    async belegAblegen(name, blob, unter) {
+      const r = await this.upload({ name, parent: await this.belegOrdner(unter), mime: blob.type || 'application/octet-stream', data: blob });
+      return { fileId: r.id, link: r.webViewLink || '' };
+    },
+    async belegUmbenennen(fileId, name, unter) {
+      const ziel = await this.belegOrdner(unter);
+      const alt = ((await this.json(`${API}/files/${fileId}?fields=parents`)).parents || []).filter(p => p !== ziel);
+      await this.json(`${API}/files/${fileId}?fields=id&addParents=${encodeURIComponent(ziel)}${alt.length ? '&removeParents=' + encodeURIComponent(alt.join(',')) : ''}`,
+        { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+    },
+    async belegDatei(fileId) { return (await this.api(`${API}/files/${fileId}?alt=media`)).blob(); },
+    // Texterkennung über das eigene Google Drive: Drive wandelt Foto oder PDF in ein vorübergehendes Textdokument um,
+    // die Kartei liest den Text und löscht das Textdokument sofort wieder. Kein anderer Dienst bekommt den Beleg zu sehen.
+    async texterkennung(blob) {
+      const b = 'fcc' + Math.random().toString(36).slice(2); const ord = await this.belegOrdner('Eingang');
+      const meta = { name: '_Texterkennung (wird gelöscht)', mimeType: 'application/vnd.google-apps.document', parents: [ord] };
+      const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: ${blob.type || 'image/jpeg'}\r\n\r\n`, blob, `\r\n--${b}--`]);
+      let id = '';
+      for (let n = 0; !id; n++) {
+        try { id = (await this.json(`${UP}/files?uploadType=multipart&ocrLanguage=de&fields=id`, { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body })).id; }
+        catch (e) { if (n >= 2 || !/\((403|429|5\d\d)\)/.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1500 * (n + 1))); }
+      }
+      try { return await (await this.api(`${API}/files/${id}/export?mimeType=${encodeURIComponent('text/plain')}`)).text(); }
+      finally { try { await this.api(`${API}/files/${id}`, { method: 'DELETE' }); } catch (e) { try { await this.trash(id); } catch (x) {} } }
     },
 
     // ---------- Sicherung: alle Dateien im Kartei-Ordner (mit Unterordnern) ----------
@@ -575,6 +608,12 @@
     // Administration im Beispielmodus: nur im Browser
     async adminLesen(name, leer) { try { const v = JSON.parse(localStorage.getItem('fcc_demo_admin_' + name)); if (v != null) return v; } catch (e) {} return leer === undefined ? null : JSON.parse(JSON.stringify(leer)); },
     async adminSchreiben(name, obj) { try { localStorage.setItem('fcc_demo_admin_' + name, JSON.stringify(obj)); } catch (e) {} },
+    // Belege im Beispielmodus: Dateien bleiben nur bis zum Neuladen im Speicher, keine Texterkennung
+    belege: {},
+    async belegAblegen(name, blob) { const id = 'demob_' + uid(); this.belege[id] = blob; return { fileId: id, link: '' }; },
+    async belegUmbenennen() {},
+    async belegDatei(id) { if (!this.belege[id]) throw new Error('Im Beispielmodus ist die Datei nach dem Neuladen weg.'); return this.belege[id]; },
+    async texterkennung() { await new Promise(r => setTimeout(r, 300)); return ''; },
     // Sicherung im Beispielmodus: Akten als JSON, Fotos aus dem Browser
     async alleDateien() {
       const out = [{ id: 'idx', name: '_verzeichnis.json', pfad: '_verzeichnis.json', daten: JSON.stringify(this.list(true)) }];
@@ -629,5 +668,6 @@
     }
   };
 
+  Drive.bildKlein = Demo.bildKlein = compressImage; // für Belegfotos (belege.js)
   window.Store = C.CLIENT_ID ? Drive : Demo;
 })();

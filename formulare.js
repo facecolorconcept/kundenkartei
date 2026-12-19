@@ -1123,7 +1123,7 @@
   }
   FCC.formPdf = pdfBauen; // für Tests
   // Baukasten für andere PDFs im gleichen Design (z. B. Rechnungen in rechnung.js)
-  FCC.pdfKit = { breite, hex, briefkopf, S, farben: { BRONZE, GOLD, INK, GRAU, LINIE, ZART } };
+  FCC.pdfKit = { breite, hex, briefkopf, dokument, S, farben: { BRONZE, GOLD, INK, GRAU, LINIE, ZART } };
 
   // ---------- Formular per E-Mail an die Kundin (über Gmail, Absender = angemeldetes Konto) ----------
   async function mailFenster(c, rec, u) {
@@ -1215,6 +1215,18 @@
         });
         y -= 4;
       },
+      // Geldzeilen „Vorne | Bezeichnung | Betrag rechts“, o.fett und o.flaeche für Summen (für den Jahresabschluss in belege.js)
+      betraege(liste, o) {
+        o = o || {}; const VW = o.vorne || 60, size = o.size || 9.4;
+        liste.forEach(([v, text, betrag, fett]) => {
+          const zl = umbrechen(text, size, fett ? 1 : 0, R - L - VW - 90); const h = zl.length * 12.5 + (fett ? 9 : 5); platz(h);
+          if (fett) s.push(`${ZART} rg ${L} ${(y - h + 2).toFixed(2)} ${(R - L).toFixed(2)} ${(h - 2).toFixed(2)} re f`);
+          let yy = y - (fett ? 14 : 11); t(L + (fett ? 6 : 0), yy, String(v || ''), 8.6, 0, GRAU); t(R - (fett ? 6 : 0), yy, String(betrag), size, fett ? 1 : 0, fett ? BRONZE : INK, true);
+          zl.forEach(z => { t(L + VW, yy, z, size, fett ? 1 : 0, INK); yy -= 12.5; });
+          y -= h; linie(L, y + 1, R, y + 1, LINIE, 0.4);
+        });
+        y -= 4;
+      },
       abstand(n) { y -= n; },
       async fertig() {
         const kh = (R - L) * kopf.h / kopf.w;
@@ -1288,6 +1300,11 @@
       d.abstand(4); d.absatz(`${def.titel} · ${istFertig(r) ? 'unterschrieben am ' + fmtZeit(letzteUnterschrift(r)) : 'noch nicht vollständig unterschrieben'}`, { f: 1, size: 10, nach: 2 });
       d.zeilen(alleItems(def).filter(it => it.t !== 'info' && it.k && sichtbar(it, w) && anzeige(it, w)).map(it => [it.l || (it.t === 'kreuze' ? 'Angekreuzt' : 'Antwort'), anzeige(it, w)]));
     });
+    // Rechnungen der Kundin gehören zu ihren Daten. FCC.rechnungenVon liefert nur Rechnungen mit genau dieser Akte,
+    // Belege und Ausgaben des Studios (belege.js) kommen hier nie vor.
+    const re = FCC.rechnungenVon ? FCC.rechnungenVon(c.id) : [];
+    d.ueberschrift(`Rechnungen (${re.length})`);
+    if (re.length) d.zeilen(re.map(r => [`${r.nr} vom ${fmt(r.datum)}`, `${r.text} · ${r.betrag} · ${r.status}`])); else d.absatz('Keine Rechnung gespeichert.', { f: 2, farbe: GRAU });
     if ((c.brows || []).length) {
       d.ueberschrift('Instagram-Reihe „If I could do your Brows“');
       d.zeilen(c.brows.map(b => [`Folge ${b.folge || ''}`, [b.erstellt ? 'angelegt ' + fmt(b.erstellt) : '', b.einwilligung && b.einwilligung.datum ? 'Einwilligung vom ' + fmt(b.einwilligung.datum) : '', b.widerrufen ? 'Einwilligung zurückgezogen am ' + fmt(b.widerrufen) : '', b.online ? 'online seit ' + fmt(b.online) : ''].filter(Boolean).join(' · ')]));
@@ -1308,6 +1325,7 @@
     const toast = (m, l) => FCC.toast && FCC.toast(m, l);
     const alt = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = 'Erstellt …'; }
     try {
+      if (FCC.rechnungenLaden) await FCC.rechnungenLaden(); // ohne Rechnungen wäre die Auskunft unvollständig, dann lieber abbrechen
       const blob = await auskunftBauen(c, fotos || []);
       const name = `Datenauskunft_${dateiname(c.nachname)}_${dateiname(c.vorname)}_${heute()}.pdf`;
       const file = new File([blob], name, { type: 'application/pdf' });

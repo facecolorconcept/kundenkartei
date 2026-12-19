@@ -75,6 +75,22 @@
   };
   // Für andere Module (Marketing, Übersicht): immer nur die echten Rechnungen
   FCC.rechnungen = () => (ECHT ? ECHT.liste : []);
+  // Für den Jahresabschluss (belege.js): nur Nummer, Tag, Betrag und Zahlart. Bewusst ohne Namen und ohne Akte.
+  // Bezahlt und später storniert: Die Einnahme bleibt am Zahltag stehen, das Storno zählt am Stornotag als Minus.
+  const einnahmen = liste => liste.filter(r => r.nr && r.typ !== 'storno' && r.bezahlt && r.summe).flatMap(r => [
+    { nr: r.nr, datum: r.bezahlt.datum, betrag: r.summe, art: r.bezahlt.art },
+    ...(r.storniert ? [{ nr: r.storniert.nr, datum: r.storniert.datum, betrag: -r.summe, art: 'Storno zu ' + r.nr }] : [])]);
+  FCC.einnahmen = () => einnahmen(ECHT ? ECHT.liste : []);
+  // Nachweis zur Rechnungsnummer: das abgelegte PDF aus Drive, sonst neu erzeugt aus den eingefrorenen Angaben
+  FCC.einnahmeBeleg = async nr => {
+    const r = ECHT && ECHT.liste.find(x => x.nr === nr); if (!r) return null;
+    if (r.pdf && r.pdf.fileId && Store.belegDatei && !demo()) { try { return await Store.belegDatei(r.pdf.fileId); } catch (e) { console.warn(e); } }
+    return pdfBauen(r);
+  };
+  FCC.rechnungOeffnen = nr => { const r = D && D.liste.find(x => x.nr === nr); if (r) ansehen(r.id); };
+  // Für die Datenauskunft: nur Rechnungen, die genau zu dieser Akte gehören
+  FCC.rechnungenVon = kid => (ECHT && kid ? ECHT.liste : []).filter(r => r.nr && r.kid === kid).sort((a, b) => a.datum < b.datum ? -1 : 1)
+    .map(r => ({ nr: r.nr, datum: r.datum, text: (r.pos || []).map(p => p.text).join(', '), betrag: eur(r.summe), status: STATUS[status(r)][0] + (r.bezahlt ? `${r.storniert ? ', bezahlt' : ''} am ${fmt(r.bezahlt.datum)} ${perArt(r.bezahlt.art)}` : '') }));
   // Jede Änderung: zuerst den aktuellen Stand aus Drive holen (falls am iPad oder Notebook inzwischen etwas dazukam),
   // dann ändern und speichern. So geht nichts verloren und keine Nummer wird doppelt vergeben.
   async function aendern(fn) {
@@ -698,23 +714,24 @@
     function daten() {
       const [von, bis] = zeitraum(zr);
       const fertig = D.liste.filter(r => r.nr);
-      const ein = fertig.filter(r => r.bezahlt && r.bezahlt.datum >= von && r.bezahlt.datum <= bis && r.typ !== 'storno');
-      // Bezahlt und später storniert: Rückzahlung zählt im Storno-Monat als Minus, nur wenn das Geld zurückging
+      const ein = einnahmen(D.liste).filter(e => e.datum >= von && e.datum <= bis);
       const geschrieben = fertig.filter(r => r.datum >= von && r.datum <= bis);
       return { von, bis, ein, geschrieben };
     }
     function zeichnen() {
       const { ein, geschrieben } = daten();
-      const jeArt = {}; ein.forEach(r => { const a = r.bezahlt.art; jeArt[a] = rund((jeArt[a] || 0) + r.summe); });
+      const jeArt = {}; ein.forEach(r => { const a = /^Storno/.test(r.art) ? 'Storno' : r.art; jeArt[a] = rund((jeArt[a] || 0) + r.betrag); });
       const offen = D.liste.filter(istOffen);
       s.$('#stInhalt').innerHTML = `<div class="wrap sec">
         <div class="chips">${ZR.filter(z => z[0] !== 'alles').map(([k, l]) => `<button type="button" class="chip ${zr === k ? 'on' : ''}" data-zr="${k}">${esc(l)}</button>`).join('')}${jahre.filter(j => j !== String(new Date().getFullYear())).map(j => `<button type="button" class="chip ${zr === j ? 'on' : ''}" data-zr="${j}">${j}</button>`).join('')}</div>
-        <div class="kpis" style="margin-top:14px"><div class="panel kpi"><b>${esc(eurKurz(ein.reduce((a, r) => a + r.summe, 0)))}</b><span>eingenommen (${ein.length} Rechnungen)</span></div>
-          ${Object.entries(jeArt).slice(0, 3).map(([a, v]) => `<div class="panel kpi"><b>${esc(eurKurz(v))}</b><span>davon ${esc(a)}</span></div>`).join('')}</div>
+        <div class="kpis" style="margin-top:14px"><div class="panel kpi"><b>${esc(eurKurz(ein.reduce((a, r) => a + r.betrag, 0)))}</b><span>eingenommen (${ein.length} ${ein.length === 1 ? 'Zahlung' : 'Zahlungen'})</span></div>
+          ${Object.entries(jeArt).slice(0, 4).map(([a, v]) => `<div class="panel kpi"><b>${esc(eurKurz(v))}</b><span>davon ${esc(a)}</span></div>`).join('')}</div>
+        ${FCC.jahresabschluss ? '<div class="banner"><span>Einnahmen und Ausgaben zusammen:</span><button class="btn small" id="stJa">Jahresabschluss</button></div>' : ''}
         ${offen.length ? `<div class="banner"><span><b>${offen.length} noch offen</b> über ${esc(eur(offen.reduce((a, r) => a + r.summe, 0)))}. Die zählen erst, wenn das Geld da ist.</span></div>` : ''}
         <p class="cmeta" style="margin:14px 0 0">Die Tabelle enthält alle ${geschrieben.length} Rechnungen und Stornos aus dem Zeitraum mit Nummer, Datum, Kundin, Betrag, Bezahlt am, Zahlart und SumUp-Code. Sie öffnet sich in Excel, Numbers oder Google Tabellen. ${demo() ? '' : 'Die PDFs liegen in Drive im Ordner „Rechnungen“.'}</p>
         <p class="cmeta" style="margin:8px 0 0">Bar bezahlte Rechnungen sind dabei (Zahlart „Bar“). Bargeld ohne Rechnung kennt die Kartei nicht.</p>${testAn() ? '<p class="cmeta" style="margin:8px 0 0"><b>Testmodus:</b> Du siehst hier nur Testrechnungen.</p>' : ''}</div>`;
       s.$$('[data-zr]').forEach(b => b.onclick = () => { zr = b.dataset.zr; zeichnen(); });
+      const ja = s.$('#stJa'); if (ja) ja.onclick = () => { s.zu(); FCC.show('belege'); FCC.jahresabschluss(); };
     }
     s.$('#stCsv').onclick = () => {
       const { von, bis, geschrieben } = daten();
@@ -778,7 +795,7 @@
     const alle = D.liste;
     const offen = alle.filter(istOffen), ueber = offen.filter(r => status(r) === 'ueberfaellig');
     const [mv, mb] = zeitraum('monat');
-    const bezM = alle.filter(r => r.bezahlt && r.bezahlt.datum >= mv && r.bezahlt.datum <= mb && r.typ !== 'storno');
+    const bezM = einnahmen(alle).filter(e => e.datum >= mv && e.datum <= mb);
     const entw = alle.filter(r => !r.nr);
     const F = { alle: () => true, offen: istOffen, bezahlt: r => status(r) === 'bezahlt', entwurf: r => !r.nr, storniert: r => ['storniert', 'storno'].includes(status(r)) };
     const q = st.such.toLowerCase().trim();
@@ -802,7 +819,7 @@
       ${einrichten ? `<div class="banner" style="margin-top:0"><span><b>Einmal einrichten:</b> ${[!D.einst.steuernr && 'Steuernummer', !D.einst.iban && 'Bankverbindung'].filter(Boolean).join(' und ')} fehlen noch. Ab 250 € ist die Steuernummer Pflicht.</span><button class="btn small" id="reEin2">Jetzt eintragen</button></div>` : ''}
       <div class="kpis">
         <button type="button" class="panel kpi tap" data-rf="offen"><b>${esc(eurKurz(offen.reduce((a, r) => a + r.summe, 0)))}</b><span>offen · ${offen.length} ${offen.length === 1 ? 'Rechnung' : 'Rechnungen'}${ueber.length ? ', ' + ueber.length + ' überfällig' : ''}</span></button>
-        <button type="button" class="panel kpi tap" data-rf="bezahlt" data-zr="monat"><b>${esc(eurKurz(bezM.reduce((a, r) => a + r.summe, 0)))}</b><span>eingenommen im ${esc(new Date().toLocaleDateString('de-DE', { month: 'long' }))}</span></button>
+        <button type="button" class="panel kpi tap" data-rf="bezahlt" data-zr="monat"><b>${esc(eurKurz(bezM.reduce((a, r) => a + r.betrag, 0)))}</b><span>eingenommen im ${esc(new Date().toLocaleDateString('de-DE', { month: 'long' }))}</span></button>
         <button type="button" class="panel kpi tap" data-rf="entwurf"><b>${entw.length + ohne.length}</b><span>${entw.length} ${entw.length === 1 ? 'Entwurf' : 'Entwürfe'}${ohne.length ? ', ' + ohne.length + ' Behandlung' + (ohne.length === 1 ? '' : 'en') + ' ohne Rechnung' : ''}</span></button>
       </div>
       ${ohne.length ? `<div class="panel card" id="reOhne"><div class="row between"><h2>Noch keine Rechnung</h2><span class="label">${ohne.length}</span></div>

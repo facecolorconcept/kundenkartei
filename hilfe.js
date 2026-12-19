@@ -211,7 +211,7 @@
       '<b>Geld später bekommen</b>: Rechnung antippen, unter „Zahlung eingegangen?“ das Datum wählen und <b>Überweisung</b>, <b>Bar</b> oder <b>Karte</b> antippen.',
       '<b>SumUp abgleichen</b> (einmal im Monat): In SumUp die Transaktionen als CSV herunterladen, hier auswählen, <b>Alle abhaken</b>. Zahlungen ohne Rechnung stehen darunter, mit einem Tipp schreibst du die fehlende Rechnung.',
       '<b>Fehler auf der Rechnung</b>: Rechnung antippen, ganz unten <b>Stornieren</b>. Die Kartei schreibt eine Stornorechnung mit eigener Nummer. Danach eine neue, richtige Rechnung schreiben.',
-      '<b>Für die Steuer</b>: Zeitraum wählen, <b>Liste herunterladen</b>. Die Tabelle zeigt alle Rechnungen mit Betrag, Bezahlt am, Zahlart (Karte, Bar, Überweisung) und SumUp-Code.',
+      '<b>Für die Steuer</b>: Liste aller Rechnungen mit Betrag, Zahltag und Zahlart. Die fertige Rechnung mit deinen Ausgaben findest du unter <b>Belege</b>, Kachel <b>Jahresabschluss</b>.',
       '<b>Erst mal ausprobieren?</b> In der <b>Administration</b> die Kachel <b>Testmodus</b> antippen und einschalten. Dann bekommen Rechnungen TEST-Nummern und lassen sich danach alle löschen.'
     ], faq: [
       ['Was muss einmal eingerichtet werden?', 'Unter Einstellungen deine Steuernummer und deine Bankverbindung. Ab 250 € muss die Steuernummer auf der Rechnung stehen, ebenso die Anschrift der Kundin. Die Kartei lässt dich vorher nicht abschließen.'],
@@ -222,9 +222,47 @@
       ['Wann muss die Kundin zahlen?', 'Sofort. Ohne andere Absprache ist eine Rechnung nach dem Gesetz sofort fällig. Auf der Rechnung steht außerdem: Wer innerhalb von 30 Tagen nicht zahlt, kommt ohne Mahnung in Verzug. Bei Privatkundinnen gilt das nur mit genau diesem Hinweis. Ein anderes Zahlungsziel stellst du unter Einstellungen ein.'],
       ['Wie lange muss ich Rechnungen aufheben?', 'Acht Jahre, gezählt ab Ende des Jahres, in dem die Rechnung geschrieben wurde. Die PDFs liegen in Drive und sind in deiner Sicherung enthalten.'],
       ['Was passiert mit den alten Rechnungen aus Lexware?', 'Die bleiben in Lexware bzw. als PDF-Export bei dir. Nimm hier ein anderes Kürzel als in Lexware (zum Beispiel FCC-), dann gibt es keine Nummer doppelt.']
-    ], tipp: 'Die Kartei ersetzt das Rechnungsschreiben. Die Steuererklärung macht sie nicht, und ein Kassenbuch für Bargeld ohne Rechnung auch nicht. Lass den Ablauf einmal von einer Steuerberatung anschauen, bevor du Lexware kündigst.' },
+    ], tipp: 'Die Kartei ersetzt das Rechnungsschreiben und rechnet unter Belege deinen Jahresabschluss aus. Ein Kassenbuch für Bargeld ohne Rechnung führt sie nicht. Lass den Ablauf einmal von einer Steuerberatung anschauen, bevor du Lexware kündigst.' },
+    { id: 'belege', t: 'Belege', k: 'Fotografieren, prüfen, fertig', s: [
+      'Bereich <b>Belege</b>, dann <b>Beleg fotografieren</b>. Leg den Beleg flach hin, gutes Licht, alle vier Ecken im Bild.',
+      'Rechnungen aus dem Postfach: <b>Dateien hochladen</b>. Du kannst viele auf einmal auswählen, am Notebook auch einfach hineinziehen. PDF, Fotos und E-Rechnungen (XML) gehen.',
+      'Die Kartei liest Händler, Datum, Betrag und Rechnungsnummer. <b>Orange</b> heißt: Schau genau hin.',
+      '<b>Wofür war das?</b> Kachel antippen. Beim nächsten Beleg vom selben Händler ist sie schon ausgewählt.',
+      '<b>Passt</b> antippen. Der Beleg bekommt seine Nummer und liegt in Drive unter <b>Belege</b>, sortiert nach Jahr. Dann kommt der nächste.',
+      'Viele auf einmal? <b>Sichere übernehmen</b> bucht alle, bei denen nichts unklar ist.',
+      '<b>Noch nicht bezahlt?</b> „Nein, noch offen“ antippen und das Zahlungsziel eintragen. Die Übersicht erinnert dich. Nach dem Bezahlen in der Liste auf <b>bezahlt?</b> tippen.',
+      'Nur zum Teil fürs Studio, zum Beispiel dein Handy? Unter <b>Mehr Angaben</b> den Anteil antippen.',
+      '<b>Fahrt oder ohne Beleg</b>: Autofahrten zum Kurs mit 0,30 € je Kilometer, alte Einnahmen aus Lexware, verlorene Belege.',
+      '<b>Fehlt noch etwas?</b> Hier meldet sich die Kartei, wenn ein Abo oder die SumUp-Gebühr fehlt. „Passt so“ blendet die Zeile aus.'
+    ], faq: [
+      ['Sieht eine Kundin meine Belege, wenn sie ihre Daten anfordert?', 'Nein. Belege liegen in einer eigenen Datei und einem eigenen Ordner und kennen keine Kundin. In der Datenauskunft stehen nur ihre eigenen Angaben und ihre eigenen Rechnungen. Schreib deshalb bei Belegen keine Kundennamen in die Felder.'],
+      ['Wer liest meine Belege?', 'Nur dein eigenes Google Drive. Es macht aus dem Foto kurz ein Textdokument, die Kartei liest es und löscht es sofort. Ein weiterer Dienst ist nicht beteiligt.'],
+      ['Es wurde nichts erkannt.', 'Der Beleg ist trotzdem gespeichert. Trag Händler, Betrag und Datum selbst ein. Bei blassen Kassenbons hilft ein neues Foto mit mehr Licht.'],
+      ['Darf ich das Papier wegwerfen?', 'Heb es erst einmal auf. Wegwerfen ist nur erlaubt, wenn dein Ablauf schriftlich beschrieben ist (Verfahrensdokumentation). Belege musst du acht Jahre aufbewahren. Kassenbons verblassen, also gleich fotografieren.'],
+      ['Kann ich einen Beleg löschen?', 'Solange er unter „Bitte prüfen“ steht, ja. Danach nur noch aussortieren: Er zählt nicht mehr mit, bleibt aber mit Nummer erhalten. Das Finanzamt will keine Lücken sehen.'],
+      ['Das Gerät hat über 800 € gekostet. Was heißt das?', 'Über 800 € ohne Umsatzsteuer (952 € auf der Rechnung bei 19 %) wird der Preis auf die Jahre der Nutzung verteilt. Du tippst die Jahre an, die Kartei rechnet jedes Jahr den richtigen Teil. Computer und iPad darfst du im ersten Jahr voll absetzen. Bist du dir bei den Jahren unsicher, frag die Steuerberatung.'],
+      ['Was bedeutet „Umsatzsteuer für Anbieter im Ausland“?', 'Manche Anbieter wie Google oder Meta schreiben Rechnungen aus Irland ohne Umsatzsteuer, mit dem Hinweis „Reverse Charge“. Dann schuldest du die 19 % selbst, auch als Kleinunternehmerin. Frag beim Finanzamt oder der Steuerberatung, wie du das anmeldest. Zahlst du die Steuer, trägst du sie unter „Umsatzsteuer gezahlt“ ein.'],
+      ['Warum zählt der Umbau nicht mit?', 'Beim Umbau im eigenen Haus gelten besondere Regeln. Die Belege liegen sicher bereit. Lass einmal klären, was zählt, und stell sie dann auf „Studio & Strom“ oder „Geräte & Möbel“ um.'],
+      ['Warum ist der SumUp-Betrag auf dem Konto kleiner?', 'SumUp zieht die Gebühr ab. Eingenommen hast du trotzdem den vollen Betrag, die Gebühr ist eine Ausgabe. Lade deshalb jeden Monat die Gebührenabrechnung hoch.']
+    ], tipp: 'Am wenigsten Arbeit macht es, wenn du jeden Beleg sofort fotografierst.' },
+    { id: 'jahresabschluss', t: 'Jahresabschluss', k: 'Einnahmenüberschussrechnung auf Knopfdruck', s: [
+      'Bereich <b>Belege</b>, Kachel <b>Jahresabschluss</b>, oben das Jahr wählen.',
+      'Du siehst Einnahmen, Ausgaben und Gewinn. Die Einnahmen kommen von selbst aus deinen bezahlten <b>Rechnungen</b>.',
+      '<b>Vorher noch</b> zeigt, was fehlt. Einfach von oben nach unten antippen.',
+      'Zeile antippen: Darunter stehen alle Belege, die dazugehören.',
+      '<b>Jahresabschluss erstellen</b>. Danach <b>Alles speichern</b>: ein Paket mit der Einnahmenüberschussrechnung als PDF, zwei Tabellen und allen Nachweisen. PDF und Tabellen liegen auch in Drive unter Belege.',
+      'In <b>ELSTER</b> (elster.de) die <b>Anlage EÜR</b> öffnen und die Beträge übernehmen. Bei jedem Betrag steht die Zeile dabei. Die Summe muss am Ende mit dem Gewinn in der Kartei übereinstimmen.',
+      'Das Paket auf deinem Rechner aufheben oder der Steuerberatung geben.'
+    ], faq: [
+      ['Was zählt wann?', 'Es zählt der Tag, an dem Geld geflossen ist. Rechnung im Dezember geschrieben, im Januar bezahlt: gehört ins neue Jahr. Bei Geräten und Möbeln zählt der Kauftag. Ausnahme: Regelmäßige Zahlungen wie das Telefon, die rund um den Jahreswechsel (22.12. bis 10.1.) fällig sind und bezahlt werden, gehören ins Jahr, für das sie gedacht sind.'],
+      ['Und die Einnahmen, die noch in Lexware stehen?', 'Entweder die Rechnungen als PDF unter Belege hochladen und auf „Einnahme“ stellen, oder unter „Fahrt oder ohne Beleg“ als eine Summe nachtragen. Was schon unter Rechnungen steht, nicht noch einmal eintragen.'],
+      ['Gehört der Gründungszuschuss hinein?', 'Nein, er ist steuerfrei. Auch eigenes Geld, das du ins Studio steckst, ist keine Einnahme.'],
+      ['Schickt die Kartei das ans Finanzamt?', 'Nein. Du überträgst die Zahlen selbst in ELSTER und schickst sie dort ab.'],
+      ['Bis wann muss das fertig sein?', 'Für 2026 bis zum 2. August 2027. Mit Steuerberatung hast du länger Zeit.'],
+      ['Ich habe nach dem Abschluss noch einen Beleg gefunden.', 'Normal eintragen. Im Jahresabschluss steht dann, dass sich etwas geändert hat. Einmal neu erstellen.']
+    ], tipp: 'Lass den ersten Jahresabschluss einmal von einer Steuerberatung ansehen. Danach weißt du, dass alles richtig eingeordnet ist.' },
     { id: 'admin', t: 'Administration', k: 'Material, Mail-Texte, Sicherung, Testmodus', s: [
-      'Tippe auf <b>Administration</b> (am iPhone unten ganz rechts, am Notebook in der Leiste links). Vier Kacheln: <b>Sicherung</b>, <b>Material</b>, <b>Mail-Texte</b> und <b>Testmodus</b>.',
+      'Tippe auf <b>Administration</b> (am iPhone unten ganz rechts, dort steht „Admin“, am Notebook in der Leiste links). Vier Kacheln: <b>Sicherung</b>, <b>Material</b>, <b>Mail-Texte</b> und <b>Testmodus</b>.',
       '<b>Material</b>: Oben zwischen Pigmente, Geräte und Nadeln & Module wechseln. <b>+ Pigment</b> öffnet das Formular: Name, Marke, Farbe, Bereich, Charge und Haltbar bis. Pro Flasche mit eigener Charge ein Eintrag.',
       'Der <b>Stern</b> macht einen Eintrag zum Favoriten, er steht dann im Bogen vorne. Überschriften antippen sortiert, das Suchfeld filtert.',
       '<b>Aufgebraucht</b>: Eintrag ändern, dann <b>Aufgebraucht / nicht mehr nutzen</b>. Er verschwindet aus dem Bogen, bleibt aber für die Rückverfolgung gespeichert.',

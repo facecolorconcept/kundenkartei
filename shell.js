@@ -10,12 +10,12 @@
     const nav = document.getElementById('modnav');
     if (!nav) return;
     nav.innerHTML = mods.map(m =>
-      `<button type="button" data-mod="${m.id}"${m.id === cur ? ' aria-current="page"' : ''}>${m.icon || ''}<span>${m.titel}</span></button>`
+      `<button type="button" data-mod="${m.id}"${m.id === cur ? ' aria-current="page"' : ''}>${m.icon || ''}${m.kurz ? `<span class="nl">${m.titel}</span><span class="nk">${m.kurz}</span>` : `<span>${m.titel}</span>`}</button>`
     ).join('');
     nav.querySelectorAll('button').forEach(b => { b.onclick = () => FCC.show(b.dataset.mod); });
   }
 
-  // m = { id, titel, el (id des Bereichs im HTML), order, icon (SVG), render() }
+  // m = { id, titel, kurz (für die schmale Leiste am iPhone), el (id des Bereichs im HTML), order, icon (SVG), render() }
   FCC.register = m => {
     mods.push(m);
     mods.sort((a, b) => (a.order || 0) - (b.order || 0));

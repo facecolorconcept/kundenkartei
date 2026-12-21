@@ -80,6 +80,7 @@
   const einnahmen = liste => liste.filter(r => r.nr && r.typ !== 'storno' && r.bezahlt && r.summe).flatMap(r => [
     { nr: r.nr, datum: r.bezahlt.datum, betrag: r.summe, art: r.bezahlt.art },
     ...(r.storniert ? [{ nr: r.storniert.nr, datum: r.storniert.datum, betrag: -r.summe, art: 'Storno zu ' + r.nr }] : [])]);
+  FCC.steuernummer = () => (ECHT && ECHT.einst.steuernr) || ''; // für die ELSTER-Seite in belege.js
   FCC.einnahmen = () => einnahmen(ECHT ? ECHT.liste : []);
   // Nachweis zur Rechnungsnummer: das abgelegte PDF aus Drive, sonst neu erzeugt aus den eingefrorenen Angaben
   FCC.einnahmeBeleg = async nr => {

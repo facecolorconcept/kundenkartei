@@ -263,7 +263,8 @@
     { id: 'e_nicht', l: 'Zählt nicht', b: 'Gründungszuschuss, eigenes Geld', z: 0, el: 'Keine Betriebseinnahme' }
   ];
   FCC.belegKat = id => FCC.BELEG_KAT.concat(FCC.BELEG_EIN).find(k => k.id === id) || null;
-  FCC.eurZeile = (z, jahr) => (z >= 28 && +jahr < 2026 ? z - 1 : z);
+  // 2025 stand Material in Zeile 27, alles danach eine Zeile höher als 2026
+  FCC.eurZeile = (z, jahr) => (+jahr >= 2026 || z < 28 ? z : z === 29 ? 27 : z - 1);
 
   // ---------- Rechnen ----------
   const GWG = 800; // Grenze ohne Umsatzsteuer (§ 6 Abs. 2 EStG), gilt auch für Kleinunternehmerinnen
@@ -277,6 +278,12 @@
     if (nd === 1) return jahr === kj ? ak : 0;
     const monate = j => Math.max(0, Math.min(nd * 12, (j - kj) * 12 + 13 - km)); // Monate bis Ende des Jahres j
     return rund(rund(ak * monate(jahr) / (nd * 12)) - (jahr > kj ? rund(ak * monate(jahr - 1) / (nd * 12)) : 0));
+  };
+  // Werte für die Anlage AVEÜR (Verzeichnis der Geräte): Kaufpreis, Wert am Anfang, Zugang, Abschreibung, Wert am Ende
+  FCC.anlageWerte = function (b, jahr) {
+    jahr = +jahr; const ak = rund(b.betrag * anteil(b)), kj = +b.datum.slice(0, 4); let weg = 0; for (let j = kj; j < jahr; j++) weg += FCC.afa(b, j);
+    const afa = FCC.afa(b, jahr), anfang = kj < jahr ? rund(ak - weg) : 0, zugang = kj === jahr ? ak : 0;
+    return { ak, anfang, zugang, afa, ende: rund(anfang + zugang - afa), gruppe: b.nd === 1 || b.nd === 13 ? 'Büroausstattung' : 'Andere bewegliche Wirtschaftsgüter' };
   };
   // Einnahmen = [{ nr, datum, betrag, art }] aus den Rechnungen, ohne Namen. Belege = bestätigte Belege aus belege.json.
   FCC.euerRechnen = function (belege, einnahmen, jahr) {

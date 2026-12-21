@@ -251,13 +251,17 @@
       '<b>Vorher noch</b> zeigt, was fehlt. Einfach von oben nach unten antippen.',
       'Zeile antippen: Darunter stehen alle Belege, die dazugehören.',
       '<b>Jahresabschluss erstellen</b>. Danach <b>Alles speichern</b>: ein Paket mit der Einnahmenüberschussrechnung als PDF, zwei Tabellen und allen Nachweisen. PDF und Tabellen liegen auch in Drive unter Belege.',
-      'In <b>ELSTER</b> (elster.de) die <b>Anlage EÜR</b> öffnen und die Beträge übernehmen. Bei jedem Betrag steht die Zeile dabei. Die Summe muss am Ende mit dem Gewinn in der Kartei übereinstimmen.',
+      '<b>In ELSTER übertragen</b> antippen, am besten am Notebook mit zwei Fenstern nebeneinander. In ELSTER das Formular <b>Einnahmenüberschussrechnung (Anlage EÜR)</b> öffnen.',
+      'Zeile für Zeile: hier <b>Kopieren</b>, dort einfügen. Das Häkchen kommt von selbst. Du kannst jederzeit aufhören und später weitermachen.',
+      'Am Ende <b>vergleichen</b>: Der Gewinn in ELSTER muss auf den Cent gleich sein. Erst dann absenden.',
       'Das Paket auf deinem Rechner aufheben oder der Steuerberatung geben.'
     ], faq: [
       ['Was zählt wann?', 'Es zählt der Tag, an dem Geld geflossen ist. Rechnung im Dezember geschrieben, im Januar bezahlt: gehört ins neue Jahr. Bei Geräten und Möbeln zählt der Kauftag. Ausnahme: Regelmäßige Zahlungen wie das Telefon, die rund um den Jahreswechsel (22.12. bis 10.1.) fällig sind und bezahlt werden, gehören ins Jahr, für das sie gedacht sind.'],
       ['Und die Einnahmen, die noch in Lexware stehen?', 'Entweder die Rechnungen als PDF unter Belege hochladen und auf „Einnahme“ stellen, oder unter „Fahrt oder ohne Beleg“ als eine Summe nachtragen. Was schon unter Rechnungen steht, nicht noch einmal eintragen.'],
       ['Gehört der Gründungszuschuss hinein?', 'Nein, er ist steuerfrei. Auch eigenes Geld, das du ins Studio steckst, ist keine Einnahme.'],
-      ['Schickt die Kartei das ans Finanzamt?', 'Nein. Du überträgst die Zahlen selbst in ELSTER und schickst sie dort ab.'],
+      ['Kann ich die Datei nicht einfach in ELSTER hochladen?', 'Nein, ELSTER bietet für die Anlage EÜR keinen Datei-Import an. Direkt senden dürfen nur Steuerprogramme, die dafür bei ELSTER angemeldet sind. Deshalb gibt es hier die Seite zum Kopieren.'],
+      ['Was brauche ich für ELSTER?', 'Ein Benutzerkonto auf elster.de. Leg es früh an, denn der Aktivierungscode kommt mit der Post.'],
+      ['Ein Häkchen ist plötzlich weg.', 'Dann hat sich der Betrag geändert, zum Beispiel durch einen neuen Beleg. Trag den neuen Wert in ELSTER ein.'],
       ['Bis wann muss das fertig sein?', 'Für 2026 bis zum 2. August 2027. Mit Steuerberatung hast du länger Zeit.'],
       ['Ich habe nach dem Abschluss noch einen Beleg gefunden.', 'Normal eintragen. Im Jahresabschluss steht dann, dass sich etwas geändert hat. Einmal neu erstellen.']
     ], tipp: 'Lass den ersten Jahresabschluss einmal von einer Steuerberatung ansehen. Danach weißt du, dass alles richtig eingeordnet ist.' },

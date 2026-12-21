@@ -35,7 +35,7 @@
 
   // ---------- Daten ----------
   let D = null;
-  const normal = o => { o = o && typeof o === 'object' ? o : {}; o.liste = Array.isArray(o.liste) ? o.liste : []; ['haendler', 'abschluss', 'ok'].forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; }); return o; };
+  const normal = o => { o = o && typeof o === 'object' ? o : {}; o.liste = Array.isArray(o.liste) ? o.liste : []; ['haendler', 'abschluss', 'ok', 'elster'].forEach(k => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; }); return o; };
   FCC.belegeLaden = async neu => { if (D && !neu) return D; D = normal(Store.adminLesen ? await Store.adminLesen(DATEI, null) : null); if (demo() && !D.liste.length && !D.demo) await demoFuellen(); return D; };
   // Vor jeder Änderung den aktuellen Stand holen (iPhone und Notebook gleichzeitig), nacheinander speichern
   let kette = Promise.resolve();
@@ -284,7 +284,7 @@
     d.ueberschrift('Betriebsausgaben'); d.betraege(zl(R.zeilen.filter(z => !z.ein)).concat([['', 'Summe der Ausgaben', eur(R.aus), 1]]));
     d.abstand(6); d.betraege([['', R.gewinn < 0 ? 'Verlust ' + jahr : 'Gewinn ' + jahr, eur(R.gewinn), 1]], { size: 12 });
     d.absatz(`Kleinunternehmerin nach § 19 UStG: Alle Beträge sind Bruttobeträge. Die Zeilennummern gehören zum Vordruck „Anlage EÜR“ ${+jahr < 2026 ? '2025' : '2026'}${+jahr > 2026 ? '. Für ' + jahr + ' in ELSTER bitte nach der Bezeichnung gehen, die Nummern können sich ändern' : ''}. Diese Aufstellung ist die Grundlage für ELSTER, sie ersetzt keine Steuerberatung.`, { f: 2, size: 8.6 });
-    if (R.anlagen.length) { d.ueberschrift('Anlageverzeichnis'); d.zeilen(R.anlagen.map(({ b, afa }) => [`${b.nr} · ${b.haendler}`, `gekauft ${fmt(b.datum)} für ${eur(b.betrag)}${b.anteil !== 100 ? ' (' + b.anteil + ' % betrieblich)' : ''}, Nutzung ${b.nd} ${b.nd === 1 ? 'Jahr' : 'Jahre'}, Abschreibung ${jahr}: ${eur(afa)}`.replace(/ €/g, '\u00a0€')])); }
+    if (R.anlagen.length) { d.ueberschrift('Anlageverzeichnis'); d.zeilen(R.anlagen.map(({ b, afa }) => [`${b.nr} · ${b.haendler}`, `gekauft ${fmt(b.datum)} für ${eur(b.betrag)}${b.anteil !== 100 ? ' (' + b.anteil + ' % betrieblich)' : ''}, Nutzung ${b.nd} ${b.nd === 1 ? 'Jahr' : 'Jahre'}, Abschreibung ${jahr}: ${eur(afa)}, Restwert am Jahresende: ${eur(FCC.anlageWerte(b, jahr).ende)}`.replace(/ €/g, '\u00a0€')])); }
     if (R.rc.netto) { d.ueberschrift('Umsatzsteuer nach § 13b UStG'); d.absatz(`Leistungen von Anbietern im Ausland ohne deutsche Umsatzsteuer: ${eur(R.rc.netto)}. Daraus selbst anzumelden (19 %): ca. ${eur(R.rc.steuer)}. Gezahlte Umsatzsteuer ist im Jahr der Zahlung eine Betriebsausgabe.`); }
     const ein = listeEin(jahr), aus = listeAus(jahr), um = aus.filter(b => b.kat === 'umbau');
     if (um.length) { d.ueberschrift('Noch nicht eingerechnet'); d.zeilen(um.map(b => [`${b.nr} · ${fmt(b.datum)}`, `${b.haendler}, ${eur(b.betrag)} (Umbau, zu klären)`])); }
@@ -323,15 +323,52 @@
             : A ? `<p class="cmeta" style="margin:12px 0 0">${Math.abs(A.gewinn - R.gewinn) < 0.005 ? `Zuletzt erstellt am ${fmt(A.datum)}. Seitdem unverändert.` : `<b>Seit dem ${fmt(A.datum)} hat sich etwas geändert</b> (damals ${esc(eur(A.gewinn))}). Bitte neu erstellen.`}</p>` : ''}</div>
         ${pr || hin.length ? `<div class="wrap sec"><h3>Vorher noch</h3><ul class="todo">${pr ? `<li><span class="sev due" aria-hidden="true"></span><button class="who" data-pr="1"><b>${pr} ${pr === 1 ? 'Beleg' : 'Belege'} prüfen</b><span class="cmeta">Zählen erst nach deinem Okay.</span></button><button class="btn small" data-pr="1">Prüfen</button></li>` : ''}${hinweisZeilen(hin)}</ul></div>` : `<div class="wrap sec"><p class="ja-gut">Alles vollständig, soweit ich es sehen kann.</p></div>`}
         <div class="wrap sec">${block('Einnahmen', R.zeilen.filter(z => z.ein)) || '<p class="cmeta">Noch keine Einnahmen.</p>'}${block('Ausgaben', R.zeilen.filter(z => !z.ein)) || '<p class="cmeta">Noch keine Ausgaben.</p>'}
-          <p class="cmeta" style="margin:16px 0 0">So trägst du es in ELSTER ein: Anlage EÜR öffnen und die Beträge Zeile für Zeile übernehmen. Abgabe bis ${fmt(frist(jahr))}. <button type="button" class="re-link" id="jaHilfe">Anleitung</button></p></div>`;
+          <div class="banner"><span><b>Bereit für ELSTER?</b> Jeder Betrag zum Kopieren, in der Reihenfolge vom Formular. Abgabe bis ${fmt(frist(jahr))}.</span><button type="button" class="btn small" id="jaElster">In ELSTER übertragen</button></div></div>`;
       s.$$('[data-j]').forEach(b => b.onclick = () => { jahr = b.dataset.j; fertig = null; los.textContent = 'Jahresabschluss erstellen'; zeichnen(); });
       s.$$('[data-be]').forEach(b => b.onclick = () => pruefen(b.dataset.be)); s.$$('[data-re]').forEach(b => b.onclick = () => FCC.rechnungOeffnen && FCC.rechnungOeffnen(b.dataset.re));
       s.$$('[data-pr]').forEach(b => b.onclick = () => pruefen(offenPruefen()[0].id)); hinweisBinden(s.rt, hin, zeichnen, s.zu);
-      s.$('#jaHilfe').onclick = () => { s.zu(); FCC.hilfe('jahresabschluss'); };
+      s.$('#jaElster').onclick = () => elster(jahr);
       const z = s.$('#jaZip'); if (z) { z.onclick = () => speichernAls(fertig.zip, fertig.zipName); s.$('#jaPdf').onclick = () => speichernAls(fertig.pdf, fertig.name + '.pdf'); }
     }
     const los = s.$('#jaLos'); los.onclick = async () => {
       los.disabled = true; try { fertig = await paket(jahr, t => { los.textContent = t; }); zeichnen(); s.$('.sheet').scrollTo({ top: 0, behavior: 'smooth' }); los.textContent = 'Neu erstellen'; } catch (e) { toast('Das hat nicht geklappt: ' + (e.message || e), true); los.textContent = 'Jahresabschluss erstellen'; } los.disabled = false; };
+    zeichnen();
+  }
+  // ---------- In ELSTER übertragen ----------
+  // Mein ELSTER hat für die Anlage EÜR keinen Datei-Import. Deshalb: jeder Wert einzeln zum Kopieren, mit Häkchen.
+  // Gemerkt wird der kopierte Wert. Ändert sich der Betrag später, ist das Häkchen wieder weg.
+  const kopieren = async t => { try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok) throw new Error('Kopieren geht hier nicht. Bitte abtippen.'); } };
+  function elsterSchritte(jahr) {
+    const R = rechnen(jahr), G = []; const w = (k, z, l, v, o) => Object.assign({ k, z: z ? 'Zeile ' + z : '', l, v: typeof v === 'number' ? komma(v) : v, zahl: typeof v === 'number' }, o);
+    const stnr = FCC.steuernummer ? FCC.steuernummer() : '';
+    G.push({ t: 'Oben im Formular', l: [stnr ? w('stnr', '', 'Steuernummer', stnr, { h: 'Nimm die vom Betrieb.' }) : null, w('art', '', 'Art des Betriebs', 'Kosmetikstudio'), w('recht', '', 'Rechtsform', 'Einzelunternehmen', { wahl: 1 }), w('eink', 8, 'Einkunftsart', 'Gewerbebetrieb', { wahl: 1 }), w('inh', 9, 'Betriebsinhaber', 'Du selbst', { wahl: 1, h: 'Gebt ihr die Steuer gemeinsam ab, wähl die Person, als die du dort eingetragen bist.' }), w('grund', 11, 'Grundstücke entnommen oder verkauft?', 'Nein', { wahl: 1, h: 'Nur wenn das stimmt. Gemeint sind Gebäude und Grundstücke.' })].filter(Boolean) });
+    const zeile = z => { if (z.z === FCC.eurZeile(64, jahr)) { const voll = rund(z.posten.reduce((a, p) => a + (finde(p.id) ? finde(p.id).betrag * (finde(p.id).anteil || 100) / 100 : 0), 0)); return [w('z64n', z.z, 'Bewirtung, Feld „nicht abziehbar“', rund(voll - z.betrag)), w('z64', z.z, 'Bewirtung, Feld „abziehbar“', z.betrag)]; } return [w('z' + z.z + z.el.slice(0, 6), z.z, z.el, z.betrag, z.z === FCC.eurZeile(34, jahr) ? { h: 'Steht nach dem Ausfüllen der Anlage AVEÜR oft schon da.' } : z.z === FCC.eurZeile(63, jahr) ? { h: 'In das Feld „abziehbar“.' } : {})]; };
+    const geraete = R.anlagen.map(a => ({ b: a.b, w: FCC.anlageWerte(a.b, jahr) })).filter(x => x.w.anfang || x.w.zugang);
+    if (geraete.length) { [...new Set(geraete.map(x => x.w.gruppe))].forEach(g => { const l = geraete.filter(x => x.w.gruppe === g), su = k => rund(l.reduce((a, x) => a + x.w[k], 0)); G.push({ t: 'Anlage AVEÜR: ' + g, u: l.map(x => x.b.haendler).join(', '), l: [w('av1' + g, '', 'Anschaffungskosten', su('ak')), su('anfang') ? w('av2' + g, '', 'Buchwert zu Beginn', su('anfang')) : null, su('zugang') ? w('av3' + g, '', 'Zugänge', su('zugang')) : null, w('av4' + g, '', 'AfA (Abschreibung)', su('afa')), w('av5' + g, '', 'Buchwert am Ende', su('ende'))].filter(Boolean) }); }); }
+    G.push({ t: 'Einnahmen', l: R.zeilen.filter(z => z.ein).flatMap(zeile) }, { t: 'Ausgaben', l: R.zeilen.filter(z => !z.ein).flatMap(zeile) });
+    return { R, G: G.filter(g => g.l.length) };
+  }
+  FCC.elsterSchritte = elsterSchritte; // für Tests
+  function elster(jahr) {
+    const s = sheet('In ELSTER übertragen', 'Anlage EÜR ' + jahr, '<div id="elInhalt"></div>', '<button class="btn ghost" id="elZurueck">Zurück</button><a class="btn" id="elAuf" href="https://www.elster.de" target="_blank" rel="noopener noreferrer">ELSTER öffnen</a>');
+    s.$('#elZurueck').onclick = () => abschluss(jahr);
+    function zeichnen() {
+      const { R, G } = elsterSchritte(jahr), M = D.elster[jahr] || {}; const alle = G.flatMap(g => g.l), da = x => M[x.k] === x.v, n = alle.filter(da).length; const pr = offenPruefen().length;
+      const fertig = n === alle.length;
+      s.$('#elInhalt').innerHTML = `<div class="wrap sec"><div class="row between"><b>${n} von ${alle.length} erledigt</b>${n ? '<button type="button" class="re-link" id="elNeu">Von vorn</button>' : ''}</div><div class="be-spur"><i style="width:${Math.round(n / alle.length * 100)}%"></i></div>
+          <p class="cmeta" style="margin:10px 0 0">In ELSTER: Formulare, Einkommensteuer, <b>Einnahmenüberschussrechnung (Anlage EÜR) ${jahr}</b>. Dann hier kopieren, dort einfügen.</p>
+          ${jahr >= heute().slice(0, 4) ? `<div class="banner"><span><b>${jahr} läuft noch.</b> Zum Üben gut, abgeben erst nach dem 31. Dezember.</span></div>` : ''}${pr ? `<div class="banner"><span><b>${pr} ${pr === 1 ? 'Beleg ist' : 'Belege sind'} noch nicht geprüft</b> und ${pr === 1 ? 'fehlt' : 'fehlen'} hier.</span></div>` : ''}${+jahr > 2026 ? '<div class="banner"><span>Die Zeilennummern stammen aus dem Vordruck 2026. Geh im Zweifel nach der Bezeichnung.</span></div>' : ''}</div>
+        ${G.map(g => `<div class="wrap sec"><h3>${esc(g.t)}</h3>${g.u ? `<p class="cmeta" style="margin:0">${esc(g.u)}</p>` : ''}<ul class="el-liste">${g.l.map(x => `<li class="${da(x) ? 'el-da' : ''}"><button type="button" class="el-hak" data-hak="${esc(x.k)}" aria-pressed="${da(x)}" aria-label="${esc(x.l)} erledigt">${da(x) ? '✓' : ''}</button><span class="el-t"><small>${esc(x.z)}</small>${esc(x.l)}${x.h ? `<small>${esc(x.h)}</small>` : ''}</span><b>${esc(x.v)}</b>${x.wahl ? '<span class="el-wahl">auswählen</span>' : `<button type="button" class="btn ghost small" data-kop="${esc(x.k)}">Kopieren</button>`}</li>`).join('')}</ul></div>`).join('')}
+        <div class="wrap sec"><h3>Zum Schluss vergleichen</h3><p style="margin:0 0 6px">ELSTER rechnet selbst zusammen. Dort muss dasselbe stehen:</p><ul class="el-liste"><li><span class="el-t">Summe der Einnahmen</span><b>${esc(eur(R.ein))}</b></li><li><span class="el-t">Summe der Ausgaben</span><b>${esc(eur(R.aus))}</b></li><li><span class="el-t"><b>${R.gewinn < 0 ? 'Verlust' : 'Gewinn'}</b></span><b>${esc(eur(R.gewinn))}</b></li></ul>
+          <p class="cmeta" style="margin:10px 0 0">Weicht es ab, fehlt eine Zeile oder ein Komma sitzt falsch. Dann noch nicht absenden.</p></div>
+        <div class="wrap sec"><h3>Danach noch</h3><ul class="el-liste"><li><span class="el-t">Entnahmen und Einlagen<small>Am Ende des Formulars. Geld, das du privat vom Geschäftskonto genommen oder eingezahlt hast. Das steht auf deinen Kontoauszügen, die Kartei kennt es nicht.</small></span></li><li><span class="el-t">Anlage G der Einkommensteuer<small>Dort trägst du den ${R.gewinn < 0 ? 'Verlust' : 'Gewinn'} noch einmal ein, als Einzelunternehmerin.</small></span><b>${esc(komma(R.gewinn))}</b><button type="button" class="btn ghost small" data-roh="${esc(komma(R.gewinn))}">Kopieren</button></li></ul>${fertig ? '<p class="ja-gut" style="margin-top:12px">Alles übertragen. Vergleichen, prüfen, absenden.</p>' : ''}</div>`;
+      const merken = (k, v) => aendern(() => { const m = D.elster[jahr] = D.elster[jahr] || {}; if (v == null) delete m[k]; else m[k] = v; }); const such = k => alle.find(x => x.k === k);
+      const neu = () => { const b = s.$('.sheet'), y = b ? b.scrollTop : 0; zeichnen(); if (b) b.scrollTop = y; };
+      s.$$('[data-kop]').forEach(b => b.onclick = async () => { const x = such(b.dataset.kop); try { await kopieren(x.v); toast(x.v + ' kopiert'); await merken(x.k, x.v); neu(); } catch (e) { toast(e.message, true); } });
+      s.$$('[data-roh]').forEach(b => b.onclick = async () => { try { await kopieren(b.dataset.roh); toast(b.dataset.roh + ' kopiert'); } catch (e) { toast(e.message, true); } });
+      s.$$('[data-hak]').forEach(b => b.onclick = async () => { const x = such(b.dataset.hak); try { await merken(x.k, da(x) ? null : x.v); neu(); } catch (e) { toast(e.message, true); } });
+      const nn = s.$('#elNeu'); if (nn) zweiTipps(nn, 'Alle Häkchen weg?', async () => { await aendern(() => { delete D.elster[jahr]; }); neu(); });
+    }
     zeichnen();
   }
   FCC.jahresabschluss = async j => { await FCC.belegeLaden(); abschluss(j); };
@@ -414,6 +451,7 @@
     .be-sum{display:flex;justify-content:space-between;margin:12px 10px 0}.be-sum b{font-weight:600;font-variant-numeric:tabular-nums}
     @media(max-width:600px){.be-liste th:nth-child(1),.be-liste td:nth-child(1),.be-liste th:nth-child(2),.be-liste td:nth-child(2),.be-liste th:nth-child(4),.be-liste td:nth-child(4){display:none}.be-klein{display:block}.be-liste td{padding:11px 4px}.be-liste th button{padding:10px 4px}.be-sum{margin-inline:4px}}
     .ja-summe{margin-top:16px;background:var(--rose-soft);border-radius:var(--r);padding:18px;text-align:center}.ja-summe span,.ja-summe em{display:block;font-style:normal;color:var(--muted);font-size:14px}.ja-summe b{display:block;font-family:var(--display);font-size:44px;line-height:1.15;font-weight:600;font-variant-numeric:lining-nums tabular-nums}.ja-summe b.minus{color:var(--bad)}
+    .sheet .be-spur{height:8px;border-radius:9px;background:var(--rose-soft);overflow:hidden;margin:10px 0 0}.el-liste{list-style:none;margin:8px 0 0;padding:0}.el-liste li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}.el-t{flex:1 1 130px;min-width:0}.el-t small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}.el-liste li>b{font-weight:600;font-variant-numeric:tabular-nums}.el-hak{width:30px;height:30px;flex-shrink:0;border:1.5px solid var(--line);border-radius:50%;background:var(--bg);color:#fff;cursor:pointer;padding:0;font-size:16px}.el-da .el-hak{background:var(--ok);border-color:var(--ok)}.el-da .el-t{color:var(--muted)}.el-wahl{font-size:13px;color:var(--muted);margin-left:auto}.el-liste li>.btn{margin-left:auto}.sheet-foot a.btn{text-decoration:none}
     .ja-z{border-top:1px solid var(--line)}.ja-z summary{display:flex;justify-content:space-between;gap:12px;padding:12px 0;cursor:pointer;list-style:none}.ja-z summary::-webkit-details-marker{display:none}.ja-z summary small{display:block;color:var(--muted);font-size:12.5px}.ja-z summary b{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}.ja-z .docs{margin:0 0 10px;padding-left:12px;border-left:2px solid var(--rose-soft)}.ja-gut{margin:0;color:var(--ok);font-weight:500}.ja-fertig{border:1px solid var(--ok)}`;
   document.head.append(css);
 

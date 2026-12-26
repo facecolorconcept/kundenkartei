@@ -64,15 +64,22 @@
   };
   // Testdaten nutzen Einstellungen und Preisliste der echten Rechnungen
   const testNormal = o => { o = normal(o); o.einst = ECHT.einst; return o; };
-  FCC.rechnungenLaden = async neu => {
-    if (D && !neu) return D;
+  // Läuft schon ein Laden, warten alle auf dasselbe Ergebnis (sonst sieht z. B. die Treuekarte eine halbe Liste)
+  let laeuft = null;
+  FCC.rechnungenLaden = neu => {
+    if (laeuft) return laeuft;
+    if (D && !neu) return Promise.resolve(D);
+    laeuft = laden().finally(() => { laeuft = null; });
+    return laeuft;
+  };
+  async function laden() {
     try { ECHT = normal(Store.adminLesen ? await Store.adminLesen(DATEI, null) : null); }
     catch (e) { if (!ECHT) ECHT = normal(null); if (!D) D = ECHT; throw e; }
     D = ECHT;
     if (demo() && !ECHT.liste.length && !ECHT.einst.steuernr) await demoFuellen();
     if (testAn()) { TESTD = testNormal(await Store.adminLesen(DATEI_TEST, null)); D = TESTD; } else TESTD = null;
     return D;
-  };
+  }
   // Für andere Module (Marketing, Übersicht): immer nur die echten Rechnungen
   FCC.rechnungen = () => (ECHT ? ECHT.liste : []);
   // Für den Jahresabschluss (belege.js): nur Nummer, Tag, Betrag und Zahlart. Bewusst ohne Namen und ohne Akte.
@@ -92,6 +99,11 @@
   // Für die Datenauskunft: nur Rechnungen, die genau zu dieser Akte gehören
   FCC.rechnungenVon = kid => (ECHT && kid ? ECHT.liste : []).filter(r => r.nr && r.kid === kid).sort((a, b) => a.datum < b.datum ? -1 : 1)
     .map(r => ({ nr: r.nr, datum: r.datum, text: (r.pos || []).map(p => p.text).join(', '), betrag: eur(r.summe), status: STATUS[status(r)][0] + (r.bezahlt ? `${r.storniert ? ', bezahlt' : ''} am ${fmt(r.bezahlt.datum)} ${perArt(r.bezahlt.art)}` : '') }));
+  // Für die Treuekarte (marketing.js): bezahlte, echte Besuche einer Kundin. Nur Datum und Rechnungsnummer,
+  // keine Behandlungen. Storno, Test und Gutscheinkauf zählen nicht.
+  FCC.treueBesuche = kid => (ECHT && kid ? ECHT.liste : []).filter(r => r.nr && r.kid === kid && r.typ !== 'storno' && !r.storniert && !r.test && r.bezahlt && !r.gutscheinVerkauf)
+    .map(r => ({ nr: r.nr, datum: String(r.leistungsdatum || r.datum).slice(0, 10), gs: r.gutschein ? r.gutschein.nr : '' }));
+  const treueMelden = async kid => { if (!kid || !FCC.treueNachRechnung) return; try { const g = await FCC.treueNachRechnung(kid); if (g) toast(`Treuekarte voll: ${g.leistung} geschenkt, Gutschein ${g.nr} liegt im Marketing.`); } catch (e) { console.warn(e); } };
   // Jede Änderung: zuerst den aktuellen Stand aus Drive holen (falls am iPad oder Notebook inzwischen etwas dazukam),
   // dann ändern und speichern. So geht nichts verloren und keine Nummer wird doppelt vergeben.
   async function aendern(fn) {
@@ -343,7 +355,7 @@
       x.log = (x.log || []).concat({ zeit: jetzt(), was: `bezahlt am ${fmt(x.bezahlt.datum)} (${art})` });
       if (code) D.sumup[code] = Object.assign(D.sumup[code] || {}, { rid: id });
       return x;
-    });
+    }).then(async x => { if (x && !x.test) await treueMelden(x.kid); return x; });
   }
   async function bezahltZurueck(id) {
     return aendern(() => { const x = finde(id); if (!x || !x.bezahlt) return x; const alt = x.bezahlt; if (alt.sumup && D.sumup[alt.sumup]) delete D.sumup[alt.sumup].rid; delete x.bezahlt; x.log = (x.log || []).concat({ zeit: jetzt(), was: 'Zahlung zurückgenommen (war ' + alt.art + ')' }); return x; });
@@ -538,6 +550,7 @@
       if (fertig.gutscheinVerkauf && FCC.gutscheinVerkauft && !fertig.test) { try { await FCC.gutscheinVerkauft(fertig.gutscheinVerkauf, fertig.nr, fertig.bezahlt); } catch (e) { console.warn(e); } }
       if (fertig.bezahlt && fertig.bezahlt.sumup) await aendern(() => { D.sumup[fertig.bezahlt.sumup] = Object.assign(D.sumup[fertig.bezahlt.sumup] || {}, { rid: fertig.id }); });
       await akteErgaenzen();
+      if (fertig.bezahlt && !fertig.test && fertig.typ !== 'storno') await treueMelden(fertig.kid);
       nachAenderung();
       ansehen(fertig.id, { neu: true });
     });
@@ -554,6 +567,7 @@
     const s = sheet(r.nr, r.typ === 'storno' ? 'Stornorechnung' : 'Rechnung', `
       <div class="wrap sec">
         ${o.neu ? `<div class="banner" style="margin-top:0"><span><b>Fertig.</b> Die Rechnung hat die Nummer ${esc(r.nr)}${demo() ? '' : ' und liegt als PDF in Drive'}.${k.email ? ' Jetzt per Mail an ' + esc(k.email) + ' senden?' : ''}</span>${k.email ? '<button class="btn small" data-mail="1">Per Mail senden</button>' : ''}</div>` : ''}
+        ${o.neu && r.kid && !r.test && FCC.treueZeile ? FCC.treueZeile(r.kid) : ''}
         ${r.test ? '<div class="banner re-test" style="margin-top:0;margin-bottom:12px"><span><b>Testrechnung.</b> Zählt nirgends mit. Löschen geht in der Administration unter Testmodus.</span></div>' : ''}
         ${!ok ? '<div class="banner" style="background:#f6dcd7"><span><b>Achtung:</b> Die gespeicherten Angaben passen nicht zur Prüfsumme. Die Datei wurde außerhalb der Kartei verändert.</span></div>' : ''}
         <div class="row between" style="margin-top:${o.neu ? '14px' : '0'}"><div><span class="label">Kundin</span><br><b>${esc(k.name)}</b>${r.kid ? ` <button class="re-link" data-akte="${esc(r.kid)}">Akte öffnen</button>` : ''}<br><span class="cmeta">${esc([k.strasse, [k.plz, k.ort].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</span></div>${pill(r)}</div>
@@ -909,6 +923,8 @@
       await mk({ nr: `RE-${y}-001`, kid: 'demo1', bid: 'b2', kunde: { name: 'Laura Beispiel', strasse: '', plz: '', ort: '', email: 'laura@beispiel.de' }, datum: t(30), leistungsdatum: t(30), pos: [{ text: 'Lash Lift mit Färben', menge: 1, preis: 75 }], bezahlt: { art: 'Karte (SumUp)', datum: t(30) } }),
       await mk({ nr: `RE-${y}-002`, kid: 'demo2', kunde: { name: 'Sandra Muster', strasse: 'Hauptstraße 12', plz: '74931', ort: 'Lobbach', email: '' }, datum: t(20), leistungsdatum: t(20), pos: [{ text: 'Powder Brows', menge: 1, preis: 320 }] }),
       await mk({ nr: `RE-${y}-003`, kid: 'demo3', kunde: { name: 'Nina Probe', strasse: '', plz: '', ort: '', email: 'nina@beispiel.de' }, datum: t(2), leistungsdatum: t(2), pos: [{ text: 'Waxing Oberlippe', menge: 1, preis: 15 }, { text: 'Waxing Kinn', menge: 1, preis: 15 }] }),
+      // Für die Treuekarte: Laura war schon öfter da (zusammen mit RE-001 fünf Stempel)
+      ...await Promise.all([300, 240, 180, 110].map((n, i) => mk({ nr: `RE-${y - 1}-${String(40 + i).padStart(3, '0')}`, kid: 'demo1', kunde: { name: 'Laura Beispiel', strasse: '', plz: '', ort: '', email: 'laura@beispiel.de' }, datum: t(n), leistungsdatum: t(n), pos: [{ text: i % 2 ? 'Lash Lift mit Färben' : 'Brow Lift', menge: 1, preis: i % 2 ? 75 : 65 }], bezahlt: { art: 'Karte (SumUp)', datum: t(n) } }))),
       await mk({ kid: 'demo1', kunde: { name: 'Laura Beispiel', strasse: '', plz: '', ort: '', email: 'laura@beispiel.de' }, leistungsdatum: heute(), pos: [{ text: 'Brow Lift', menge: 1, preis: 65 }] })
     ];
     D.einst.seit = t(30);

@@ -144,7 +144,7 @@
       'Erledigt? Tippe auf den <b>Kreis</b> vor der Aufgabe. Die Erinnerung verschwindet dann auch aus dem Kalender.',
       'Ändern oder löschen: Aufgabe antippen.'
     ], tipp: 'Deine Aufgaben stehen auch in <b>Gmail</b> (rechte Seitenleiste) und in der App <b>Google Tasks</b>. Die Mitteilung aufs iPhone kommt über den <b>Google Kalender</b>: Installiere dafür die Google-Kalender-App oder richte dein Studio-Konto im iPhone-Kalender ein.' },
-    { id: 'marketing', t: 'Marketing', k: 'Aktionen, Gutscheine, Bewertungen, Wiederkommen', s: [
+    { id: 'marketing', t: 'Marketing', k: 'Aktionen, Gutscheine, Treuekarte, Bewertungen, Wiederkommen', s: [
       'Tippe auf <b>Marketing</b>. Oben steht deine <b>Wochenrunde</b>: was diese Woche dran ist. Ein Tipp auf den Kreis hakt eine Aufgabe ab, ein Tipp auf den Text öffnet sie.',
       '<b>Aktionen planen</b>: Im <b>Jahresplan</b> stehen gestrichelt Vorschläge wie Valentinstag, Muttertag oder Weihnachtsgutscheine. Ein Tipp legt die Aktion mit Text, Zeitraum und Aufgaben an.',
       'In der Aktion schreibst du in ein bis drei Sätzen, was du sagen willst, und wählst bei <b>Wo?</b> die Kanäle. <b>Texte aus deinem Satz vorschlagen</b> macht daraus fertige Texte für Instagram, Google, WhatsApp-Status, Facebook, Website und Flyer. <b>Kopieren</b> und dort einfügen.',
@@ -157,13 +157,28 @@
       '<b>Bewertungen</b>: Wer zufrieden war und noch nicht gefragt wurde. Frag persönlich, gib die <b>Bewertungskarte</b> mit und tippe <b>Gefragt</b>. Antwortvorlagen zum Kopieren stehen darunter.',
       '<b>Wiederkommen</b>: Fällige Nachbehandlungen, Lifts und Kundinnen, die lange nicht da waren. Mit Einwilligung per Mail oder WhatsApp, oder alle zusammen als Aktion.',
       '<b>Freundinnen-Karten</b> und <b>Partnerinnen</b>: Karte für eine zufriedene Kundin als PDF, die Kartei merkt sich, wer wen gebracht hat. Partnerinnen vor Ort pflegst du einmal im Monat.',
-      'In jeder <b>Akte</b> gibt es die Karte <b>Marketing</b>: Aktion für diese Kundin, Gutschein, Freundinnen-Karte und <b>+ Brauen-Folge</b>.'
+      '<b>Treuekarte</b>: Stempel pro bezahltem Besuch, nach 6 Besuchen ist ein Brow Lift geschenkt. Alles dazu im Kapitel Treuekarte.',
+      'In jeder <b>Akte</b> gibt es die Karte <b>Marketing</b>: Aktion für diese Kundin, Treuekarte, Gutschein, Freundinnen-Karte und <b>+ Brauen-Folge</b>.'
     ], faq: [
       ['Wann darf ich Kundinnen Angebote schicken?', 'Nur mit der Einwilligung „Angebote“. Du holst sie in der Akte bei den Einwilligungen: Chip „Angebote“ antippen, „Einwilligung einholen“, die Kundin unterschreibt am iPad. Die Einwilligung „Mail-Erinnerung“ gilt nur für Erinnerungen an Nachbehandlungen.'],
       ['Darf ich für eine Google-Bewertung einen Rabatt geben?', 'Nein. Bitten ist erlaubt, belohnen nicht. Die Freundinnen-Karte ist deshalb kein Dank für Bewertungen.'],
       ['Darf ich Vorher-Nachher-Bilder zeigen?', 'Nur mit der Einwilligung „Veröffentlichung“ der Kundin. Beim Lifting und Waxing ist das unproblematisch. Bei Permanent Make-up sieht der BGH das Tätowieren nicht als Eingriff, für den das Verbot gilt; ganz geklärt ist es aber nicht.'],
       ['Wie lange gilt ein Gutschein?', 'Drei Jahre, gezählt ab Ende des Jahres, in dem er gekauft wurde. Die Kartei schreibt das Datum automatisch drauf.']
     ], tipp: 'Mehr als 30 Minuten pro Woche brauchst du nicht: Wochenrunde abarbeiten, eine Aktion im Monat, Bewertungen persönlich fragen.' },
+    { id: 'treue', t: 'Marketing: Treuekarte', k: 'Stempel pro Besuch, beim 7. Besuch ein Brow Lift geschenkt', s: [
+      'Die Stempel kommen von selbst: Jede <b>bezahlte Rechnung</b> gibt der Kundin einen Stempel, höchstens einen pro Tag. Testrechnungen, Stornos und Gutscheinkäufe zählen nicht.',
+      'Sind <b>6 Stempel</b> voll, legt die Kartei ein Geschenk an: einen Gutschein mit Nummer <b>T-…</b> für ein <b>Brow Lift</b>. Du siehst ihn in der Akte und unter Marketing › Gutscheine.',
+      'Beim nächsten Termin schreibst du die Rechnung wie immer und trägst bei <b>Gutschein einlösen</b> die T-Nummer ein. Die Rechnung steht dann auf 0 €. Dieser Besuch gibt keinen Stempel, danach beginnt eine neue Karte.',
+      'In der <b>Akte</b> tippst du auf <b>Treuekarte</b>. Dort siehst du die Karte als Bild. <b>Teilen</b> schickt sie am Handy oder iPad per WhatsApp, <b>Per Mail</b> geht sie von info@ raus.',
+      'Unter <b>Marketing › Treuekarte</b> siehst du, wem nur noch ein Besuch fehlt und welche Geschenke offen sind. Dort stellst du auch ein: an oder aus, wie viele Besuche, was geschenkt ist und ab welchem Tag Stempel zählen.'
+    ], faq: [
+      ['Brauchen meine Kundinnen ein Konto oder eine App?', 'Nein. Sie bekommen nur ein Bild ihrer Karte. Es gibt kein Login und keinen QR-Code zum Selbst-Stempeln, deshalb kann auch niemand schummeln oder fremde Daten sehen.'],
+      ['Was steht auf dem Bild?', 'Vorname, Stempel, das Geschenk und facecolorconcept.de. Keine Behandlungen, keine Gesundheitsdaten, kein Nachname.'],
+      ['Darf ich die Karte einfach verschicken?', 'Mit der Einwilligung „Angebote“ ja. Ohne zeigst du sie im Studio oder schickst sie, wenn die Kundin darum bittet. Erinnerungen wie „nur noch 1 Besuch“ nur mit Einwilligung.'],
+      ['Was passiert bei einem Storno?', 'Der Stempel fällt weg. Ein schon angelegtes Geschenk bleibt. Falls es nicht verdient war, stornierst du den T-Gutschein im Marketing.'],
+      ['Ist das Geschenk eine Einnahme?', 'Nein. Der T-Gutschein wurde nicht verkauft und taucht nicht beim Jahresabschluss auf. Eingelöst steht die Rechnung auf 0 €.'],
+      ['Muss ich die Datenschutzhinweise anpassen?', 'Ja, ein Satz reicht: Für die Treuekarte zähle ich deine bezahlten Besuche und lege nach 6 Besuchen einen Geschenk-Gutschein an. Die Treuekarte steht auch in der Datenauskunft.']
+    ], tipp: 'Sag es beim Bezahlen: „Das war dein vierter Stempel, noch zwei, dann ist dein Brow Lift geschenkt.“ Das wirkt mehr als jede Nachricht.' },
     { id: 'brows', t: 'Marketing: Brauen-Reihe', k: 'Im Bereich Marketing: deine Reihe „If I could do your Brows“ Schritt für Schritt', s: [
       'Darum geht es: Eine Interessentin schickt dir ein Foto ihrer Brauen. Du zeigst ihr am Bild, wie du sie machen würdest, und veröffentlichst das mit ihrer Erlaubnis auf Instagram.',
       'Leg die Interessentin als Kundin an (Name reicht) und tippe ganz unten in der Akte auf <b>+ Brauen-Folge</b>.',

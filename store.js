@@ -535,7 +535,7 @@
       const mime = (anhang ? [
         `To: ${an}`, `Subject: ${kopf(betreff)}`, 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${grenze}"`, '',
         `--${grenze}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', utf8b64(text).replace(/.{76}/g, '$&\r\n'), '',
-        `--${grenze}`, `Content-Type: application/pdf; name="${kopf(anhang.name)}"`, `Content-Disposition: attachment; filename="${kopf(anhang.name)}"`, 'Content-Transfer-Encoding: base64', '',
+        `--${grenze}`, `Content-Type: ${/^[\w.+-]+\/[\w.+-]+$/.test(anhang.typ || '') ? anhang.typ : 'application/pdf'}; name="${kopf(anhang.name)}"`, `Content-Disposition: attachment; filename="${kopf(anhang.name)}"`, 'Content-Transfer-Encoding: base64', '',
         await b64(anhang.blob), '', `--${grenze}--`, ''
       ] : [
         `To: ${an}`, `Subject: ${kopf(betreff)}`, 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '',

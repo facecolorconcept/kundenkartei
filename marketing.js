@@ -34,10 +34,10 @@
   const darfAngebote = e => (e.ew || {}).news === 1;
 
   // ---------- Daten ----------
-  const LEER = { aktionen: [], gutscheine: [], empfehlungen: [], partner: [], einst: {} };
+  const LEER = { aktionen: [], gutscheine: [], empfehlungen: [], partner: [], einst: {}, treue: { karten: {} } };
   const EINST = { empfVorteil: '10 % auf die erste Behandlung', empfDank: 'ein kleines Dankeschön bei deinem nächsten Termin', bewertung: 'facecolorconcept.de/bewertung', gPraefix: 'G-' };
   let D = null;
-  const normal = o => { o = Object.assign(JSON.parse(JSON.stringify(LEER)), o && typeof o === 'object' ? o : {}); ['aktionen', 'gutscheine', 'empfehlungen', 'partner'].forEach(k => { if (!Array.isArray(o[k])) o[k] = []; }); o.einst = Object.assign({}, EINST, o.einst || {}); return o; };
+  const normal = o => { o = Object.assign(JSON.parse(JSON.stringify(LEER)), o && typeof o === 'object' ? o : {}); ['aktionen', 'gutscheine', 'empfehlungen', 'partner'].forEach(k => { if (!Array.isArray(o[k])) o[k] = []; }); o.einst = Object.assign({}, EINST, o.einst || {}); if (!o.treue || typeof o.treue !== 'object') o.treue = { karten: {} }; if (!o.treue.karten || typeof o.treue.karten !== 'object') o.treue.karten = {}; return o; };
   FCC.marketingLaden = async neu => {
     if (D && !neu) return D;
     try { D = normal(Store.adminLesen ? await Store.adminLesen(DATEI, null) : null); } catch (e) { if (!D) D = normal(null); throw e; }
@@ -125,7 +125,7 @@
   }
   const gFinde = nr => D && D.gutscheine.find(g => String(g.nr).toUpperCase() === String(nr || '').trim().toUpperCase());
   // Für belege.js: bezahlte Gutscheine, zu denen noch keine Rechnung geschrieben ist (sonst fehlt die Einnahme)
-  FCC.gutscheineOhneRechnung = () => (D && D.gutscheine ? D.gutscheine.filter(g => g.bezahlt && !g.rnr && !g.storniert).map(g => g.nr) : []);
+  FCC.gutscheineOhneRechnung = () => (D && D.gutscheine ? D.gutscheine.filter(g => g.bezahlt && !g.rnr && !g.storniert && !g.treue).map(g => g.nr) : []);
   // Für rechnung.js: Gutschein prüfen, einlösen, Verkauf vermerken
   FCC.gutscheinPruefen = async nr => {
     await FCC.marketingLaden(true);
@@ -285,7 +285,7 @@
     const re = (FCC.rechnungen ? FCC.rechnungen() : []).filter(r => r.nr && r.typ !== 'storno' && !r.storniert && r.datum >= von && r.datum <= bis);
     const ziel = Object.keys(a.versand || {});
     const kamen = ziel.filter(id => { const e = finde(id); const v = (a.versand || {})[id]; return e && (e.b || []).some(b => b.d >= String(v.z || von).slice(0, 10)); }).length;
-    const gs = D.gutscheine.filter(g => g.datum >= von && g.datum <= bis && !g.storniert);
+    const gs = D.gutscheine.filter(g => g.datum >= von && g.datum <= bis && !g.storniert && !g.treue);
     return { neu, umsatz: re.reduce((s, r) => s + (r.summe || 0), 0), rechnungen: re.length, kamen, angeschrieben: ziel.length, gutscheine: gs.length, gWert: gs.reduce((s, g) => s + (zahl(g.wert) || 0), 0) };
   }
   async function aktionBearbeiten(vorlage, neu) {
@@ -477,7 +477,8 @@
   function gutscheinAnsehen(id, frisch) {
     const g = D.gutscheine.find(x => x.id === id); if (!g) return;
     const [st, cls] = gStatus(g);
-    const s = sheet(g.nr, 'Gutschein', `<div class="wrap sec">
+    const s = sheet(g.nr, g.treue ? 'Geschenk aus der Treuekarte' : 'Gutschein', `<div class="wrap sec">
+        ${g.treue ? '<div class="banner" style="margin-top:0;margin-bottom:12px"><span>Geschenk der Treuekarte, keine Einnahme und keine Rechnung nötig. Beim Termin in der Rechnung mit der Nummer einlösen.</span></div>' : ''}
         ${frisch ? `<div class="banner" style="margin-top:0"><span><b>Angelegt.</b> Jetzt das PDF ausdrucken oder schicken${!g.rnr ? ' und die Rechnung schreiben' : ''}.</span></div>` : ''}
         <div class="row between" style="margin-top:${frisch ? '14px' : '0'}"><div><span class="label">Wert</span><br><b class="mk-gross">${esc(g.art === 'leistung' ? g.leistung + ' (' + eurKurz(g.wert) + ')' : eurKurz(g.wert))}</b></div><span class="pill ${cls}">${esc(st)}</span></div>
         <div class="facts"><div><span class="label">Restwert</span><br>${esc(eur(gRest(g)))}</div><div><span class="label">Für</span><br>${esc(g.fuer || '–')}</div><div><span class="label">Von</span><br>${esc(g.von || '–')}</div><div><span class="label">Gültig bis</span><br>${fmt(g.gueltig)}</div><div><span class="label">Bezahlt</span><br>${g.bezahlt ? fmt(g.bezahlt.datum) + ' · ' + esc(g.bezahlt.art) : 'noch nicht'}</div><div><span class="label">Rechnung</span><br>${esc(g.rnr || 'noch keine')}</div></div>
@@ -487,7 +488,7 @@
         ${!g.bezahlt ? `<div class="chips" style="margin-top:10px">${['Karte (SumUp)', 'Überweisung'].map(z => `<button type="button" class="chip add" data-gbz="${esc(z)}">Bezahlt: ${esc(z)}</button>`).join('')}</div>` : ''}</div>` : ''}
       <div class="wrap sec"><h3>Verlauf</h3><ul class="docs">${(g.log || []).slice().reverse().map(l => `<li><span>${esc(l.was)}</span><span class="cmeta">${fmt(l.zeit)}</span></li>`).join('')}</ul>
         ${!g.storniert && !(g.einl || []).length ? '<button class="re-link" id="geSt" style="margin-top:10px">Gutschein stornieren (z. B. falsch angelegt)</button>' : ''}</div>`,
-      `${!g.rnr && FCC.rechnungNeu ? '<button class="btn ghost" id="geRe">Rechnung schreiben</button>' : ''}<button class="btn" id="gePdf">PDF</button>`);
+      `${!g.rnr && !g.treue && FCC.rechnungNeu ? '<button class="btn ghost" id="geRe">Rechnung schreiben</button>' : ''}<button class="btn" id="gePdf">PDF</button>`);
     s.$('#gePdf').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { await pdfZeigen(await gutscheinPdf(g), `Gutschein_${g.nr}.pdf`); } catch (x) { toast('PDF ging nicht: ' + x.message, true); } b.disabled = false; };
     const re = s.$('#geRe'); if (re) re.onclick = () => { s.zu(); FCC.rechnungNeu({ kid: g.vonKid || '', kunde: g.vonKid ? undefined : { name: g.von }, pos: [{ text: `Wertgutschein ${g.nr}${g.art === 'leistung' ? ' für ' + g.leistung : ''}`, menge: 1, preis: g.wert }], zahlart: g.bezahlt ? g.bezahlt.art : '', gutscheinVerkauf: g.nr }); };
     const ok = s.$('#geOk'); if (ok) ok.onclick = async () => { const bt = zahl(s.$('#geB').value); if (!(bt > 0)) { toast('Bitte einen Betrag eintragen.'); return; } try { await FCC.gutscheinEinloesen(g.nr, bt, ''); toast(eur(bt) + ' eingelöst'); neuZeichnen(); gutscheinAnsehen(id); } catch (x) { toast(x.message, true); } };
@@ -587,6 +588,7 @@
     zurueck: '<path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v5h5"/>',
     herz: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
     haus: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+    stempel: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="8" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="16" cy="12" r="1.6"/>',
     braue: '<path d="M3 11c3-3.5 7-4.5 10.5-3.5S19 10 21 11.5"/><circle cx="12" cy="16" r="2.5"/>'
   };
   const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -596,7 +598,7 @@
     const el = document.getElementById('mod-brows'); if (!el) return;
     if (!D) { el.innerHTML = '<div class="panel empty">Marketing wird geladen …</div>'; try { await FCC.marketingLaden(); } catch (e) { el.innerHTML = `<div class="panel empty">Marketing konnte nicht geladen werden: ${esc(e.message)}</div>`; return; } }
     if (FCC.rechnungenLaden) { try { await FCC.rechnungenLaden(); } catch (e) {} }
-    const V = { start: vStart, aktionen: vAktionen, gutscheine: vGutscheine, zahlen: vZahlen, bewertungen: vBewertungen, wieder: vWieder, empfehlungen: vEmpf, partner: vPartner, brows: vBrows };
+    const V = { start: vStart, treue: vTreue, aktionen: vAktionen, gutscheine: vGutscheine, zahlen: vZahlen, bewertungen: vBewertungen, wieder: vWieder, empfehlungen: vEmpf, partner: vPartner, brows: vBrows };
     (V[st.v] || vStart)(el);
     el.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { st.v = b.dataset.mv; render(); window.scrollTo(0, 0); });
     el.querySelectorAll('[data-hilfe]').forEach(b => b.onclick = () => FCC.hilfe && FCC.hilfe(b.dataset.hilfe));
@@ -613,7 +615,7 @@
   function vStart(el) {
     const w = wochenrunde();
     const naechste = D.aktionen.filter(a => a.status !== 'fertig' && (a.bis || '9999') >= heute()).sort((a, b) => String(a.von).localeCompare(String(b.von))).slice(0, 3);
-    const offenWert = D.gutscheine.filter(g => !g.storniert && g.bezahlt && (g.gueltig || '9999') >= heute()).reduce((s, g) => s + Math.max(0, gRest(g)), 0);
+    const offenWert = D.gutscheine.filter(g => !g.storniert && !g.treue && g.bezahlt && (g.gueltig || '9999') >= heute()).reduce((s, g) => s + Math.max(0, gRest(g)), 0);
     const kachel = (v, ic, t, z) => `<button class="mk-kachel" data-mv="${v}"><span class="mk-ic">${svg(ICON[ic])}</span><b>${esc(t)}</b><span>${z}</span></button>`;
     el.innerHTML = `
       <div class="hello"><div class="row" style="gap:8px"><h1>Marketing</h1><button class="qhelp" data-hilfe="marketing" aria-label="Hilfe zum Marketing" title="Hilfe">?</button></div>
@@ -632,6 +634,7 @@
       <div class="mk-kacheln">
         ${kachel('aktionen', 'aktion', 'Aktionen planen', `${D.aktionen.filter(a => a.status !== 'fertig').length} geplant`)}
         ${kachel('gutscheine', 'gutschein', 'Gutscheine', `${esc(eurKurz(offenWert))} offen`)}
+        ${kachel('treue', 'stempel', 'Treuekarte', tE().an ? `${D.gutscheine.filter(g => g.treue && !g.storniert && gRest(g) > 0).length} Geschenke offen` : 'aus')}
         ${kachel('zahlen', 'zahlen', 'Was bringt was?', 'Herkunft und Umsatz')}
         ${kachel('bewertungen', 'stern', 'Bewertungen', `${w.zuf} zu fragen`)}
         ${kachel('wieder', 'zurueck', 'Wiederkommen', `${faellig().length} auf der Liste`)}
@@ -683,8 +686,8 @@
     const F = { offen: g => !g.storniert && gRest(g) > 0, alle: () => true, eingeloest: g => gRest(g) <= 0 && !g.storniert, unbezahlt: g => !g.bezahlt && !g.storniert };
     const l = D.gutscheine.filter(F[st.gFilter] || F.alle).sort((a, b) => String(b.nr).localeCompare(String(a.nr), 'de', { numeric: true }));
     const jahr = String(new Date().getFullYear());
-    const verk = D.gutscheine.filter(g => !g.storniert && g.datum.startsWith(jahr));
-    const offen = D.gutscheine.filter(g => !g.storniert && g.bezahlt && gRest(g) > 0 && (g.gueltig || '9999') >= heute());
+    const verk = D.gutscheine.filter(g => !g.storniert && !g.treue && g.datum.startsWith(jahr));
+    const offen = D.gutscheine.filter(g => !g.storniert && !g.treue && g.bezahlt && gRest(g) > 0 && (g.gueltig || '9999') >= heute());
     el.innerHTML = `${zurueckKnopf()}
       <div class="hello row between"><div><span class="label">Marketing</span><h1>Gutscheine</h1><p>Verkaufen, als PDF verschenken, beim Termin einlösen. Die Rechnung schreibst du mit einem Tipp.</p></div><button class="btn" id="gsNeu">+ Gutschein</button></div>
       <div class="kpis">
@@ -796,16 +799,241 @@
     if (FCC.browsModul) FCC.browsModul.render(browsEl); else browsEl.innerHTML = '<p class="empty">Die Brauen-Reihe ist nicht geladen.</p>';
   }
 
+  // ---------- Treuekarte ----------
+  // Ein Stempel pro Besuchstag mit bezahlter, echter Rechnung (rechnung.js: FCC.treueBesuche).
+  // Der Besuch, bei dem das Geschenk eingelöst wird, zählt nicht mit. Ist die Karte voll, legt die Kartei
+  // einen Gutschein mit Nummer T-JJJJ-NNN an (keine Einnahme, kein Verkauf). Kein Login und kein Selbst-Stempeln:
+  // Die Kundin bekommt nur ein Bild ihrer Karte (Vorname, Stempel, Geschenk), ohne Behandlungen.
+  const TREUE_STD = { an: true, ziel: 6, leistung: 'Brow Lift', ab: '' };
+  const T_PRE = 'T-';
+  const tE = () => Object.assign({}, TREUE_STD, (D && D.einst.treue) || {});
+  const vorname = e => (e && e.vorname) || String(kname(e || {})).split(' ')[0] || '';
+  function treueStand(kid) {
+    const e = tE(); const ziel = Math.max(2, parseInt(e.ziel, 10) || 6);
+    const roh = FCC.treueBesuche ? FCC.treueBesuche(kid) : [];
+    const tage = [...new Set(roh.filter(r => !String(r.gs || '').startsWith(T_PRE) && (!e.ab || r.datum >= e.ab)).map(r => r.datum))].sort();
+    const praemien = ((D.treue.karten || {})[kid] || {}).praemien || [];
+    const rest = tage.length - praemien.length * ziel;
+    const stempel = Math.max(0, Math.min(ziel, rest));
+    return { an: !!e.an, ziel, leistung: e.leistung || 'Brow Lift', tage, gesamt: tage.length, praemien, stempel, voll: rest >= ziel, fehlt: ziel - stempel };
+  }
+  const tGutscheine = kid => D.gutscheine.filter(g => g.treue && g.vonKid === kid);
+  const tOffen = kid => tGutscheine(kid).filter(g => !g.storniert && gRest(g) > 0 && (g.gueltig || '9999') >= heute());
+  function tNr(jahr) {
+    const pre = T_PRE + jahr + '-';
+    const max = D.gutscheine.filter(g => String(g.nr).startsWith(pre)).reduce((m, g) => Math.max(m, parseInt(String(g.nr).slice(pre.length), 10) || 0), 0);
+    return pre + String(max + 1).padStart(3, '0');
+  }
+  function tPreis(name) {
+    const L = FCC.rechnungLeistungen ? FCC.rechnungLeistungen() : [];
+    const l = L.find(x => x.name === name) || L.find(x => String(x.name).toLowerCase() === String(name).toLowerCase());
+    return l && zahl(l.preis) > 0 ? rund(zahl(l.preis)) : null;
+  }
+  // Nach jeder bezahlten Rechnung (rechnung.js) und beim Öffnen der Akte: volle Karte → Geschenk-Gutschein
+  FCC.treueNachRechnung = async kid => {
+    if (!kid) return null;
+    await FCC.marketingLaden(true);
+    const s0 = treueStand(kid); if (!s0.an || !s0.voll) return null;
+    const preis = tPreis(s0.leistung);
+    if (!preis) throw new Error(`Für „${s0.leistung}“ fehlt ein Preis in der Preisliste. Trag ihn in den Rechnungen ein, dann klappt das Geschenk.`);
+    const e = finde(kid);
+    const g = await aendern(() => {
+      const st = treueStand(kid); if (!st.an || !st.voll) return null; // nach dem frischen Laden noch einmal prüfen
+      const d = heute();
+      const x = { id: uid(), nr: tNr(d.slice(0, 4)), datum: d, art: 'leistung', wert: preis, leistung: st.leistung, fuer: e ? kname(e) : '', von: 'Treuekarte', vonKid: kid, gruss: 'Danke für deine Treue',
+        gueltig: gGueltig(d), bezahlt: { art: 'Treuekarte', datum: d }, treue: 1, einl: [], log: [{ zeit: jetzt(), was: `Treuekarte voll (${st.ziel} Stempel), Geschenk angelegt` }] };
+      D.gutscheine.push(x);
+      const k = D.treue.karten[kid] = D.treue.karten[kid] || { praemien: [], log: [] };
+      k.praemien = (k.praemien || []).concat({ nr: x.nr, datum: d });
+      return x;
+    });
+    if (g) neuZeichnen();
+    return g;
+  };
+  // Kurze Zeile für die frisch geschriebene Rechnung
+  FCC.treueZeile = kid => {
+    if (!D || !kid) return '';
+    const st = treueStand(kid); if (!st.an) return '';
+    const off = tOffen(kid)[0];
+    return `<div class="banner tr-zeile" style="margin-top:0;margin-bottom:12px"><span>${tPunkte(st, 'klein')}<span>Treuekarte: <b>${st.stempel} von ${st.ziel}</b>${off ? ` · Geschenk ${esc(off.nr)} offen` : ''}</span></span></div>`;
+  };
+  // Für die Datenauskunft (formulare.js)
+  FCC.treueAuskunft = kid => {
+    if (!D || !kid) return null;
+    const st = treueStand(kid); const gs = tGutscheine(kid);
+    if (!st.gesamt && !gs.length) return null;
+    return [['Stempel auf der aktuellen Karte', `${st.stempel} von ${st.ziel}`], ['Besuche mit Stempel', st.tage.map(fmt).join(', ') || 'keine']]
+      .concat(gs.map(g => [`Geschenk ${g.nr} vom ${fmt(g.datum)}`, `${g.leistung} · ${gStatus(g)[0]}${g.gueltig ? ' · gültig bis ' + fmt(g.gueltig) : ''}`]))
+      .concat((((D.treue.karten || {})[kid] || {}).log || []).map(l => [`Karte geschickt am ${fmt(l.zeit)}`, l.was]));
+  };
+  FCC.treueLaden = () => FCC.marketingLaden();
+  const tPunkte = (st, cls) => `<span class="tr-punkte ${cls || ''}" aria-hidden="true">${Array.from({ length: st.ziel }, (_, i) => `<i class="${i < st.stempel ? 'on' : ''}"></i>`).join('')}<i class="geschenk ${st.voll ? 'on' : ''}"></i></span>`;
+  const tText = st => st.voll ? `Deine Karte ist voll. Dein ${st.leistung} ist geschenkt.` : st.fehlt === st.ziel ? `${st.ziel} Besuche, beim nächsten ist dein ${st.leistung} geschenkt.` : `Noch ${st.fehlt} ${st.fehlt === 1 ? 'Besuch' : 'Besuche'}, dann ist dein ${st.leistung} geschenkt.`;
+
+  // Bild der Karte im Look von Facecolorconcept (Hochformat, passt in WhatsApp und Mail)
+  const ladeBild = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Bild lädt nicht')); i.src = src; });
+  async function treueBild(kid) {
+    const st0 = treueStand(kid); const off = tOffen(kid)[0];
+    // Gerade eingelöste Karte: das Geschenk wartet, also volle Karte zeigen
+    const st = off && st0.stempel === 0 ? Object.assign({}, st0, { stempel: st0.ziel, voll: true, fehlt: 0 }) : st0;
+    const e = finde(kid) || {};
+    try { if (document.fonts) await Promise.all(['300 80px Fraunces', 'italic 300 80px Fraunces', '400 36px Manrope', '600 36px Manrope'].map(f => document.fonts.load(f))); } catch (x) {}
+    const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+    const serif = 'Fraunces, "Cormorant Garamond", Georgia, serif', sans = 'Manrope, Jost, Helvetica, Arial, sans-serif';
+    const GOLD = '#B08A5E', BRONZE = '#7A5B43', HELL = '#E9D3B4', INK = '#2A2422', GRAU = '#6E625A';
+    x.fillStyle = '#F9F2E5'; x.fillRect(0, 0, W, H);
+    x.strokeStyle = GOLD; x.lineWidth = 2; x.strokeRect(40, 40, W - 80, H - 80);
+    x.strokeStyle = HELL; x.lineWidth = 1; x.strokeRect(54, 54, W - 108, H - 108);
+    try { const logo = await ladeBild(window.FCC_LOGO); x.drawImage(logo, W / 2 - 115, 95, 230, 230); } catch (z) {}
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    x.font = `300 86px ${serif}`; const a = 'Deine '; const wa = x.measureText(a).width;
+    x.font = `italic 300 86px ${serif}`; const b = 'Treuekarte'; const wb = x.measureText(b).width;
+    const x0 = (W - wa - wb) / 2;
+    x.font = `300 86px ${serif}`; x.fillStyle = INK; x.fillText(a, x0, 445);
+    x.font = `italic 300 86px ${serif}`; x.fillStyle = BRONZE; x.fillText(b, x0 + wa, 445);
+    x.textAlign = 'center'; x.font = `400 38px ${sans}`; x.fillStyle = GRAU;
+    const vn = vorname(e); if (vn) x.fillText('für ' + vn, W / 2, 510);
+    // Stempel: 4 pro Reihe, das Geschenk als letzter Kreis
+    const n = st.ziel + 1, proReihe = n <= 4 ? n : n <= 8 ? Math.ceil(n / 2) : 4, r = 74, gap = 44;
+    const reihen = Math.ceil(n / proReihe); let y = 640;
+    for (let z = 0; z < reihen; z++) {
+      const inReihe = Math.min(proReihe, n - z * proReihe); const bw = inReihe * 2 * r + (inReihe - 1) * gap; let cx = (W - bw) / 2 + r;
+      for (let i = 0; i < inReihe; i++) {
+        const idx = z * proReihe + i; const geschenk = idx === st.ziel;
+        x.beginPath(); x.arc(cx, y, r, 0, Math.PI * 2);
+        if (geschenk) {
+          if (st.voll) { x.fillStyle = BRONZE; x.fill(); } else { x.setLineDash([8, 8]); x.strokeStyle = BRONZE; x.lineWidth = 3; x.stroke(); x.setLineDash([]); }
+          x.fillStyle = st.voll ? '#FBF8F4' : BRONZE;
+          const wort = st.leistung.length > 12 ? st.leistung.split(' ') : [st.leistung];
+          x.font = `600 ${wort.length > 1 ? 24 : 26}px ${sans}`;
+          wort.slice(0, 2).forEach((w, k) => x.fillText(w, cx, y - 6 + (k - (Math.min(2, wort.length) - 1) / 2) * 28));
+          x.font = `400 21px ${sans}`; x.fillText('geschenkt', cx, y + 34);
+        } else if (idx < st.stempel) {
+          x.fillStyle = GOLD; x.fill();
+          x.strokeStyle = '#FBF8F4'; x.lineWidth = 9; x.lineCap = 'round'; x.lineJoin = 'round';
+          x.beginPath(); x.moveTo(cx - 28, y + 2); x.lineTo(cx - 8, y + 24); x.lineTo(cx + 30, y - 22); x.stroke();
+        } else {
+          x.fillStyle = '#FBF8F4'; x.fill(); x.strokeStyle = HELL; x.lineWidth = 3; x.stroke();
+          x.fillStyle = HELL; x.font = `300 52px ${serif}`; x.fillText(String(idx + 1), cx, y + 18);
+        }
+        cx += 2 * r + gap;
+      }
+      y += 2 * r + 40;
+    }
+    y += 30;
+    x.fillStyle = INK; x.font = `400 36px ${sans}`;
+    const satz = off ? `Dein ${st.leistung} ist geschenkt. Nenn beim Termin einfach die Nummer ${off.nr}.` : tText(st);
+    const zeilen = []; let zz = ''; satz.split(' ').forEach(w => { const t = zz ? zz + ' ' + w : w; if (x.measureText(t).width > W - 220 && zz) { zeilen.push(zz); zz = w; } else zz = t; }); zeilen.push(zz);
+    zeilen.forEach((t, i) => x.fillText(t, W / 2, y + i * 50));
+    x.fillStyle = GOLD; x.fillRect(W / 2 - 30, H - 175, 60, 2);
+    x.fillStyle = BRONZE; x.font = `600 30px ${sans}`; x.fillText('facecolorconcept.de', W / 2, H - 125);
+    x.fillStyle = GRAU; x.font = `400 22px ${sans}`; x.fillText(`Ein Stempel pro Besuch · Stand ${fmt(heute())}`, W / 2, H - 88);
+    return new Promise((res, rej) => cv.toBlob(bl => bl ? res(bl) : rej(new Error('Bild ging nicht.')), 'image/png'));
+  }
+  const tLog = (kid, was) => aendern(() => { const k = D.treue.karten[kid] = D.treue.karten[kid] || { praemien: [], log: [] }; k.log = (k.log || []).concat({ zeit: jetzt(), was }).slice(-30); });
+
+  function treueAnsehen(kid) {
+    const e = finde(kid); if (!e) { toast('Kundin nicht gefunden.', true); return; }
+    const st = treueStand(kid); const gs = tGutscheine(kid); const ew = darfAngebote({ ew: FCC.einwilligungKurz ? FCC.einwilligungKurz(e) : (e.ew || {}) });
+    const s = sheet('Treuekarte', kname(e), `<div class="wrap sec">
+        <div class="tr-vorschau"><div class="tr-bild" id="trBild"><span class="cmeta">Karte wird gezeichnet …</span></div></div>
+        <p class="cmeta" style="margin:12px 0 0;text-align:center">${esc(tText(st))}</p>
+        ${!st.an ? '<div class="banner"><span>Die Treuekarte ist ausgeschaltet. Einschalten: Marketing › Treuekarte.</span></div>' : ''}
+        ${!ew ? '<div class="banner"><span>Ohne Einwilligung „Angebote“: Karte im Studio zeigen oder schicken, wenn die Kundin darum bittet.</span></div>' : ''}
+      </div>
+      <div class="wrap sec"><h3>Besuche mit Stempel (${st.gesamt})</h3>
+        <p class="cmeta" style="margin:4px 0 0">${st.tage.length ? st.tage.map(fmt).join(' · ') : 'Noch kein Stempel. Er kommt mit der ersten bezahlten Rechnung.'}</p>
+        ${gs.length ? `<ul class="docs" style="margin-top:10px">${gs.map(g => `<li><span>Geschenk ${esc(g.nr)}<br><span class="cmeta">${esc(g.leistung)} · ${esc(gStatus(g)[0])} · gültig bis ${fmt(g.gueltig)}</span></span><button class="btn ghost small" data-trg="${esc(g.id)}">Öffnen</button></li>`).join('')}</ul>` : ''}
+      </div>`,
+      `<button class="btn ghost" id="trTeil">${'ontouchend' in document ? 'Teilen' : 'Bild speichern'}</button>${e.email ? '<button class="btn" id="trMail">Per Mail</button>' : ''}`);
+    let blob = null;
+    const bauen = async () => { if (!blob) blob = await treueBild(kid); return blob; };
+    bauen().then(b => { const u = URL.createObjectURL(b); const el = s.$('#trBild'); if (el) el.innerHTML = `<img src="${u}" alt="Treuekarte mit ${st.stempel} von ${st.ziel} Stempeln">`; }).catch(x => { const el = s.$('#trBild'); if (el) el.innerHTML = `<span class="cmeta">${esc(x.message)}</span>`; });
+    const name = `Treuekarte_${(vorname(e) || 'Kundin').replace(/[^\wÄÖÜäöüß-]/g, '')}.png`;
+    s.$$('[data-trg]').forEach(b => b.onclick = () => gutscheinAnsehen(b.dataset.trg));
+    s.$('#trTeil').onclick = async ev => {
+      const bt = ev.currentTarget; bt.disabled = true;
+      try {
+        const f = new File([await bauen()], name, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [f] }) && 'ontouchend' in document) {
+          try { await navigator.share({ files: [f], title: 'Deine Treuekarte' }); await tLog(kid, 'geteilt (z. B. WhatsApp)'); } catch (x) { if (x.name !== 'AbortError') throw x; }
+        } else {
+          const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+          toast('Bild gespeichert');
+        }
+      } catch (x) { toast('Ging nicht: ' + x.message, true); }
+      bt.disabled = false;
+    };
+    const mb = s.$('#trMail'); if (mb) mb.onclick = async ev => {
+      const bt = ev.currentTarget; bt.disabled = true;
+      try {
+        if (!Store.mailSenden) throw new Error('Mail-Versand ist hier nicht verfügbar.');
+        const off = tOffen(kid)[0];
+        await Store.mailSenden({ an: e.email, betreff: 'Deine Treuekarte von Facecolorconcept', anhang: { name, blob: await bauen(), typ: 'image/png' },
+          text: `Hallo ${vorname(e)},\n\nhier ist deine Treuekarte. ${off ? `Dein ${off.leistung} ist geschenkt. Nenn beim nächsten Termin einfach die Nummer ${off.nr}.` : tText(st)}\n\nLiebe Grüße\n${INH}` });
+        await tLog(kid, 'per Mail an ' + e.email); toast('Treuekarte gesendet'); neuZeichnen();
+      } catch (x) { toast('Mail ging nicht: ' + x.message, true); }
+      bt.disabled = false;
+    };
+  }
+  FCC.treueAnsehen = treueAnsehen;
+
+  function vTreue(el) {
+    const e0 = tE();
+    const liste = kunden(false).map(e => ({ e, st: treueStand(e.id), off: tOffen(e.id) })).filter(x => x.st.gesamt || x.off.length);
+    const fast = liste.filter(x => !x.st.voll && x.st.fehlt === 1);
+    const offen = liste.filter(x => x.off.length);
+    const sort = st.trS || 'stempel';
+    const tab = (st.trF === 'fast' ? fast : st.trF === 'offen' ? offen : liste).slice().sort((a, b) => sort === 'name' ? kname(a.e).localeCompare(kname(b.e), 'de') : sort === 'zuletzt' ? String(b.st.tage.slice(-1)[0] || '').localeCompare(String(a.st.tage.slice(-1)[0] || '')) : (b.st.stempel - a.st.stempel) || (b.off.length - a.off.length));
+    const L = FCC.rechnungLeistungen ? FCC.rechnungLeistungen() : [];
+    const zeile = x => `<li><button class="who" data-tra="${esc(x.e.id)}"><b>${esc(kname(x.e))}</b><span class="cmeta">${tPunkte(x.st, 'klein')} ${x.st.stempel} von ${x.st.ziel}${x.off.length ? ' · Geschenk ' + esc(x.off[0].nr) + ' offen' : ''}</span></button></li>`;
+    el.innerHTML = `${zurueckKnopf()}
+      <div class="hello"><div class="row" style="gap:8px"><h1>Treuekarte</h1><button class="qhelp" data-hilfe="treue" aria-label="Hilfe zur Treuekarte" title="Hilfe">?</button></div>
+        <p>${esc(e0.ziel)} Besuche, beim nächsten ist ${esc(e0.leistung)} geschenkt. Die Stempel kommen von selbst mit jeder bezahlten Rechnung.</p></div>
+      <div class="mk-ziel">
+        <button type="button" class="panel kpi tap" data-trf="alle"><b>${liste.length}</b><span>Kundinnen mit Stempeln</span></button>
+        <button type="button" class="panel kpi tap" data-trf="fast"><b>${fast.length}</b><span>nur noch 1 Besuch</span></button>
+        <button type="button" class="panel kpi tap" data-trf="offen"><b>${offen.length}</b><span>Geschenke offen</span></button>
+      </div>
+      ${fast.length && !st.trF ? `<div class="panel card"><h2>Nur noch 1 Besuch</h2><ul class="todo">${fast.map(zeile).join('')}</ul></div>` : ''}
+      ${offen.length && !st.trF ? `<div class="panel card"><h2>Geschenke offen</h2><ul class="todo">${offen.map(zeile).join('')}</ul></div>` : ''}
+      <div class="panel card"><div class="row between"><h2>${st.trF === 'fast' ? 'Nur noch 1 Besuch' : st.trF === 'offen' ? 'Geschenke offen' : 'Alle Karten'}</h2>
+        <div class="seg" role="group" aria-label="Sortieren">${[['stempel', 'Stempel'], ['zuletzt', 'Zuletzt da'], ['name', 'Name']].map(([k, t]) => `<button type="button" data-trs="${k}" aria-pressed="${sort === k}">${t}</button>`).join('')}</div></div>
+        ${tab.length ? `<ul class="todo">${tab.map(zeile).join('')}</ul>` : '<p class="cmeta" style="margin:10px 0 0">Noch keine Stempel. Der erste kommt mit der nächsten bezahlten Rechnung.</p>'}
+      </div>
+      <div class="panel card"><h2>Einstellungen</h2>
+        <div class="seg" style="margin-top:12px" role="group" aria-label="Treuekarte an oder aus"><button type="button" data-tran="1" aria-pressed="${!!e0.an}">An</button><button type="button" data-tran="0" aria-pressed="${!e0.an}">Aus</button></div>
+        <span class="flabel" style="margin-top:14px">Wie viele Besuche?</span>
+        <div class="chips">${[5, 6, 8, 10].map(n => `<button type="button" class="chip ${+e0.ziel === n ? 'on' : ''}" data-trz="${n}">${n}</button>`).join('')}</div>
+        <span class="flabel" style="margin-top:14px">Was ist geschenkt?</span>
+        <div class="grid2"><div class="field"><select id="trL" aria-label="Was ist geschenkt?">${L.filter(l => zahl(l.preis) > 0).map(l => `<option value="${esc(l.name)}" ${e0.leistung === l.name ? 'selected' : ''}>${esc(l.name)} · ${esc(eurKurz(l.preis))}</option>`).join('')}${L.some(l => l.name === e0.leistung) ? '' : `<option selected>${esc(e0.leistung)} (ohne Preis)</option>`}</select></div></div>
+        <div class="grid2" style="margin-top:14px"><div class="field"><label for="trAb">Stempel zählen ab</label><input id="trAb" type="date" value="${esc(e0.ab)}"></div></div>
+        <p class="cmeta" style="margin:8px 0 0">Leer lassen zählt alle bezahlten Besuche. Änderungen gelten für neue Stempel, schon verschenkte Gutscheine bleiben.</p>
+      </div>`;
+    const setze = async o => { try { await aendern(() => { D.einst.treue = Object.assign({}, tE(), o); }); render(); } catch (x) { toast(x.message, true); } };
+    el.querySelectorAll('[data-tra]').forEach(b => b.onclick = () => treueAnsehen(b.dataset.tra));
+    el.querySelectorAll('[data-trf]').forEach(b => b.onclick = () => { st.trF = b.dataset.trf === 'alle' ? '' : b.dataset.trf; render(); });
+    el.querySelectorAll('[data-trs]').forEach(b => b.onclick = () => { st.trS = b.dataset.trs; render(); });
+    el.querySelectorAll('[data-tran]').forEach(b => b.onclick = () => setze({ an: b.dataset.tran === '1' }));
+    el.querySelectorAll('[data-trz]').forEach(b => b.onclick = () => setze({ ziel: +b.dataset.trz }));
+    el.querySelector('#trL').onchange = ev => setze({ leistung: ev.target.value });
+    el.querySelector('#trAb').onchange = ev => { if (!ev.target.value) setze({ ab: '' }); else { if (ev.target.value > heute()) { toast('Bitte ein Datum bis heute wählen.', true); ev.target.value = tE().ab || ''; return; } setze({ ab: ev.target.value }); } };
+  }
+
   // ---------- In der Akte: Karte „Marketing“ ----------
   FCC.marketingKarte = async (c, el, u) => {
     if (!el) return;
     try { await FCC.marketingLaden(); } catch (e) { el.innerHTML = ''; return; }
     const ak = D.aktionen.filter(a => (a.versand || {})[c.id] || (Array.isArray((a.ziel || {}).ids) && a.ziel.ids.includes(c.id) && a.ziel.modus !== 'filter'));
-    const gs = D.gutscheine.filter(g => g.vonKid === c.id);
+    if (FCC.rechnungenLaden) { try { await FCC.rechnungenLaden(); } catch (e) {} }
+    const tst = treueStand(c.id); const toff = tOffen(c.id);
+    if (tst.an && tst.voll && el.dataset.trVersucht !== c.id) { el.dataset.trVersucht = c.id; FCC.treueNachRechnung(c.id).then(g => { if (g) { toast(`Treuekarte voll: ${g.leistung} geschenkt (${g.nr})`); FCC.marketingKarte(c, el, u); } }).catch(x => toast(x.message, true)); }
+    const gs = D.gutscheine.filter(g => g.vonKid === c.id && !g.treue);
     const em = D.empfehlungen.filter(x => x.kid === c.id);
     const geworben = D.empfehlungen.find(x => x.eingeloest.some(y => y.kid === c.id));
     el.innerHTML = `<div class="panel card">
       <div class="row between"><div class="row" style="gap:6px"><h2>Marketing</h2><button class="qhelp" data-hilfe="marketing" aria-label="Hilfe zum Marketing" title="Hilfe">?</button></div></div>
+      ${tst.an || tst.gesamt ? `<button class="tr-akte" id="mkT"><span>${tPunkte(tst)}</span><span><b>Treuekarte ${tst.stempel} von ${tst.ziel}</b><span class="cmeta">${toff.length ? `Geschenk ${esc(toff[0].nr)} offen: ${esc(toff[0].leistung)}` : !tst.an ? 'ausgeschaltet' : `noch ${tst.fehlt} ${tst.fehlt === 1 ? 'Besuch' : 'Besuche'} bis zum Geschenk (${esc(tst.leistung)})`}</span></span><span class="tr-pfeil" aria-hidden="true">›</span></button>` : ''}
       <div class="mk-akte">
         <button class="mk-mini" id="mkA">${svg(ICON.aktion)}<span>Aktion für ${esc(c.vorname || 'sie')}</span></button>
         <button class="mk-mini" id="mkG">${svg(ICON.gutschein)}<span>Gutschein</span></button>
@@ -824,6 +1052,7 @@
     el.querySelector('#mkG').onclick = () => gutscheinNeu({ von: kname(c), vonKid: c.id });
     el.querySelector('#mkE').onclick = () => freundinnenKarte(e);
     el.querySelector('#mkB').onclick = () => u && u.brows && u.brows();
+    const tb = el.querySelector('#mkT'); if (tb) tb.onclick = () => treueAnsehen(c.id);
     el.querySelectorAll('[data-hilfe]').forEach(b => b.onclick = () => FCC.hilfe && FCC.hilfe(b.dataset.hilfe));
     el.querySelectorAll('[data-mka]').forEach(b => b.onclick = () => { const a = D.aktionen.find(x => x.id === b.dataset.mka); if (a) aktionBearbeiten(a, false); });
     el.querySelectorAll('[data-mkg]').forEach(b => b.onclick = () => gutscheinAnsehen(b.dataset.mkg));
@@ -886,7 +1115,15 @@
     .mk-akte{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
     @media(max-width:600px){.mk-akte{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .mk-mini{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 6px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;text-align:center}
-    .mk-mini svg{width:22px;height:22px;color:var(--rose-ink)}.mk-mini:hover{border-color:var(--rose)}`;
+    .mk-mini svg{width:22px;height:22px;color:var(--rose-ink)}.mk-mini:hover{border-color:var(--rose)}
+    .tr-punkte{display:inline-flex;gap:5px;align-items:center;vertical-align:middle}.tr-punkte i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);display:inline-block}
+    .tr-punkte i.on{background:var(--rose);border-color:var(--rose)}.tr-punkte i.geschenk{border:1.5px dashed var(--rose-ink);width:22px;height:22px}.tr-punkte i.geschenk.on{background:var(--rose-ink);border-style:solid}
+    .tr-punkte.klein{gap:3px;margin-right:6px}.tr-punkte.klein i{width:10px;height:10px;border-width:1px}.tr-punkte.klein i.geschenk{width:12px;height:12px}
+    .tr-akte{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+    .tr-akte:hover{border-color:var(--rose)}.tr-akte b{display:block;font-weight:600}.tr-pfeil{font-size:22px;color:var(--muted)}
+    @media(max-width:520px){.tr-akte{grid-template-columns:minmax(0,1fr) auto}.tr-akte>span:first-child{grid-column:1/-1}}
+    .tr-zeile>span{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+    .tr-vorschau{display:flex;justify-content:center}.tr-bild{width:min(100%,340px);aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,.08)}.tr-bild img{width:100%;height:100%;display:block}`;
   document.head.append(css);
 
   // Tipp auf „Marketing“ in der Leiste: immer zurück zur Startseite des Registers

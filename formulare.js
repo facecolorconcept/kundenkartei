@@ -1305,6 +1305,8 @@
     const re = FCC.rechnungenVon ? FCC.rechnungenVon(c.id) : [];
     d.ueberschrift(`Rechnungen (${re.length})`);
     if (re.length) d.zeilen(re.map(r => [`${r.nr} vom ${fmt(r.datum)}`, `${r.text} · ${r.betrag} · ${r.status}`])); else d.absatz('Keine Rechnung gespeichert.', { f: 2, farbe: GRAU });
+    const tr = FCC.treueAuskunft ? FCC.treueAuskunft(c.id) : null;
+    if (tr) { d.ueberschrift('Treuekarte'); d.zeilen(tr); }
     if ((c.brows || []).length) {
       d.ueberschrift('Instagram-Reihe „If I could do your Brows“');
       d.zeilen(c.brows.map(b => [`Folge ${b.folge || ''}`, [b.erstellt ? 'angelegt ' + fmt(b.erstellt) : '', b.einwilligung && b.einwilligung.datum ? 'Einwilligung vom ' + fmt(b.einwilligung.datum) : '', b.widerrufen ? 'Einwilligung zurückgezogen am ' + fmt(b.widerrufen) : '', b.online ? 'online seit ' + fmt(b.online) : ''].filter(Boolean).join(' · ')]));
@@ -1325,6 +1327,7 @@
     const toast = (m, l) => FCC.toast && FCC.toast(m, l);
     const alt = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = 'Erstellt …'; }
     try {
+      if (FCC.treueLaden) await FCC.treueLaden(); // Treuekarte gehört zu ihren Daten
       if (FCC.rechnungenLaden) await FCC.rechnungenLaden(); // ohne Rechnungen wäre die Auskunft unvollständig, dann lieber abbrechen
       const blob = await auskunftBauen(c, fotos || []);
       const name = `Datenauskunft_${dateiname(c.nachname)}_${dateiname(c.vorname)}_${heute()}.pdf`;

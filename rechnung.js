@@ -391,7 +391,10 @@
     const pr = zahl((b.r || {}).pr);
     return { text: l ? l.name : a, menge: 1, preis: pr != null ? pr : (l ? l.preis : '') };
   }
-  const hatRechnung = (kid, bid, Q) => (Q || D).liste.some(r => r.kid === kid && r.bid === bid && r.typ !== 'storno' && !(r.storniert));
+  // „Schon woanders abgerechnet“: Behandlungen, deren Rechnung es außerhalb der Kartei gibt (z. B. Lexware).
+  // Liegt bei den echten Rechnungen als extern["Akte|Behandlung"] = { nr, am }. Zählt nicht als Einnahme.
+  const externZu = (kid, bid) => (ECHT && ECHT.extern && ECHT.extern[kid + '|' + bid]) || null;
+  const hatRechnung = (kid, bid, Q) => !!externZu(kid, bid) || (Q || D).liste.some(r => r.kid === kid && r.bid === bid && r.typ !== 'storno' && !(r.storniert));
   // Behandlungen seit Start des Moduls ohne Rechnung (alte Lexware-Zeit bleibt außen vor)
   function ohneRechnung(e, Q) {
     Q = Q || D;
@@ -429,7 +432,7 @@
   function zweiTipps(btn, frage, fn) {
     let scharf = false; const alt = btn.textContent;
     btn.onclick = async () => {
-      if (!scharf) { scharf = true; btn.textContent = frage; btn.classList.add('re-scharf'); setTimeout(() => { if (scharf) { scharf = false; btn.textContent = alt; btn.classList.remove('re-scharf'); } }, 4000); return; }
+      if (!scharf) { scharf = true; btn.textContent = frage; btn.classList.add('re-scharf'); setTimeout(() => { if (scharf) { scharf = false; btn.textContent = alt; btn.classList.remove('re-scharf'); } }, 8000); return; }
       scharf = false; btn.disabled = true; btn.textContent = 'Moment …';
       try { await fn(); } catch (e) { toast(e.message || String(e), true); btn.disabled = false; btn.textContent = alt; btn.classList.remove('re-scharf'); }
     };
@@ -838,7 +841,7 @@
         <button type="button" class="panel kpi tap" data-rf="entwurf"><b>${entw.length + ohne.length}</b><span>${entw.length} ${entw.length === 1 ? 'Entwurf' : 'Entwürfe'}${ohne.length ? ', ' + ohne.length + ' Behandlung' + (ohne.length === 1 ? '' : 'en') + ' ohne Rechnung' : ''}</span></button>
       </div>
       ${ohne.length ? `<div class="panel card" id="reOhne"><div class="row between"><h2>Noch keine Rechnung</h2><span class="label">${ohne.length}</span></div>
-        <ul class="todo">${ohne.slice(0, 6).map(x => `<li><span class="sev due" aria-hidden="true"></span><button class="who" data-akte="${esc(x.e.id)}"><b>${esc(kname(x.e))}</b><span class="cmeta">${esc(x.b.a)} am ${fmt(x.b.d)}${zahl((x.b.r || {}).pr) != null ? ' · ' + esc(eurKurz(zahl(x.b.r.pr))) : ''}</span></button><button class="btn small" data-aus="${esc(x.e.id)}|${esc(x.b.id)}">Rechnung schreiben</button></li>`).join('')}</ul></div>` : ''}
+        <ul class="todo">${ohne.slice(0, 6).map(x => `<li><span class="sev due" aria-hidden="true"></span><button class="who" data-akte="${esc(x.e.id)}"><b>${esc(kname(x.e))}</b><span class="cmeta">${esc(x.b.a)} am ${fmt(x.b.d)}${zahl((x.b.r || {}).pr) != null ? ' · ' + esc(eurKurz(zahl(x.b.r.pr))) : ''}</span></button><button class="btn small" data-aus="${esc(x.e.id)}|${esc(x.b.id)}">Rechnung schreiben</button><button class="btn ghost small" data-ext="${esc(x.e.id)}|${esc(x.b.id)}">Schon woanders abgerechnet</button></li>`).join('')}</ul></div>` : ''}
       <div class="panel card" id="reTab">
         <div class="row between"><div class="chips" style="margin:0">${[['alle', 'Alle'], ['offen', 'Offen'], ['bezahlt', 'Bezahlt'], ['entwurf', 'Entwürfe'], ['storniert', 'Storniert']].map(([k, t]) => `<button type="button" class="chip ${st.filter === k ? 'on' : ''}" data-filter="${k}" aria-pressed="${st.filter === k}">${esc(t)}</button>`).join('')}</div>
           <select id="reZr" aria-label="Zeitraum" class="re-select">${ZR.map(([k, t]) => `<option value="${k}" ${st.zr === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
@@ -865,9 +868,26 @@
     $$('[data-r]').forEach(tr => { const go = () => ansehen(tr.dataset.r); tr.onclick = go; tr.onkeydown = ev => { if (ev.key === 'Enter') go(); }; });
     $$('[data-akte]').forEach(b => b.onclick = () => FCC.openCustomer && FCC.openCustomer(b.dataset.akte));
     $$('[data-aus]').forEach(b => b.onclick = () => { const [kid, bid] = b.dataset.aus.split('|'); ausBehandlung(kid, bid); });
+    $$('[data-ext]').forEach(b => b.onclick = () => woanders(...b.dataset.ext.split('|')));
     const su = el.querySelector('#reSuch');
     su.oninput = () => { st.such = su.value; const p = su.selectionStart; render().then(() => { const n = el.querySelector('#reSuch'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} } }); };
   }
+  // Behandlung aus „Noch keine Rechnung“ nehmen, weil die Rechnung schon in einem anderen Programm steht
+  function woanders(kid, bid) {
+    const e = Store.list(true).find(x => x.id === kid); const b = e && (e.b || []).find(x => x.id === bid); if (!b) return;
+    const s = sheet('Schon woanders abgerechnet', 'Rechnungen', `<div class="wrap sec">
+      <p style="margin:0 0 14px"><b>${esc(kname(e))}</b><br><span class="cmeta">${esc(b.a)} am ${fmt(b.d)}</span></p>
+      <div class="field full"><label for="exNr">Nummer der anderen Rechnung (freiwillig)</label><input id="exNr" autocomplete="off" maxlength="60" placeholder="Zum Beispiel die Nummer aus Lexware"></div>
+      <p class="cmeta" style="margin:14px 0 0">Die Behandlung verschwindet aus „Noch keine Rechnung“. Als Einnahme zählt sie dadurch nicht. Trag die Einnahme unter Belege mit „Einnahme nachtragen“ ein, sonst fehlt sie im Jahresabschluss.</p></div>`,
+      '<button class="btn" id="exOk">Aus der Liste nehmen</button>');
+    const ok = s.$('#exOk');
+    ok.onclick = async () => {
+      ok.disabled = true; const nr = s.$('#exNr').value.trim();
+      try { await aendernEcht(Q => { Q.extern = Q.extern || {}; Q.extern[kid + '|' + bid] = { nr, am: heute() }; }); s.zu(); toast('Erledigt. Rückgängig machst du es in der Akte.'); nachAenderung(); }
+      catch (err) { toast(err.message, true); ok.disabled = false; }
+    };
+  }
+  async function woandersZurueck(kid, bid) { await aendernEcht(Q => { if (Q.extern) delete Q.extern[kid + '|' + bid]; }); toast('Die Behandlung steht wieder unter „Noch keine Rechnung“.'); nachAenderung(); }
   function ausBehandlung(kid, bid) {
     const e = Store.list(true).find(x => x.id === kid); const b = e && (e.b || []).find(x => x.id === bid);
     if (!b) return bearbeiten({ kid });
@@ -881,14 +901,18 @@
     const meine = D.liste.filter(r => r.kid === c.id).sort((a, b) => String(rDatum(b)).localeCompare(rDatum(a)));
     const e = Store.list(true).find(x => x.id === c.id);
     const ohne = e ? (D.einst.seit ? ohneRechnung(e) : (e.b || []).filter(b => b.d >= plusTage(heute(), -3) && !hatRechnung(e.id, b.id))) : [];
+    const extern = e ? (e.b || []).map(b => ({ ...b, x: externZu(e.id, b.id) })).filter(b => b.x) : [];
     el.innerHTML = `<div class="panel card">
       <div class="row between"><h2>Rechnungen</h2><button class="btn small" id="akReNeu">+ Rechnung</button></div>
-      ${ohne.slice(0, 3).map(b => `<div class="banner"><span>${esc(b.a)} am ${fmt(b.d)} hat noch keine Rechnung.</span><button class="btn small" data-akb="${esc(b.id)}">Rechnung schreiben</button></div>`).join('')}
+      ${ohne.slice(0, 3).map(b => `<div class="banner"><span>${esc(b.a)} am ${fmt(b.d)} hat noch keine Rechnung.</span><span class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small" data-akb="${esc(b.id)}">Rechnung schreiben</button><button class="btn ghost small" data-ake="${esc(b.id)}">Schon woanders abgerechnet</button></span></div>`).join('')}
       ${meine.length ? `<ul class="docs">${meine.map(r => `<li><span><b>${esc(r.nr || 'Entwurf')}</b> · ${esc(eur(r.nr ? r.summe : summe(r.pos)))}<br><span class="cmeta">${fmt(rDatum(r))} · ${esc((r.pos || []).map(p => p.text).join(', '))}</span></span><span class="row" style="gap:8px;flex-wrap:nowrap">${pill(r)}<button class="btn ghost small" data-akr="${esc(r.id)}">${r.nr ? 'Ansehen' : 'Weiter'}</button></span></li>`).join('')}</ul>`
         : (ohne.length ? '' : '<p class="cmeta" style="margin:10px 0 0">Noch keine Rechnung in der Kartei.</p>')}
+      ${extern.map(b => `<p class="cmeta" style="margin:10px 0 0">${esc(b.a)} am ${fmt(b.d)}: woanders abgerechnet${b.x.nr ? ' (' + esc(b.x.nr) + ')' : ''}. <button class="re-link" data-akz="${esc(b.id)}">Rückgängig</button></p>`).join('')}
     </div>`;
     el.querySelector('#akReNeu').onclick = () => bearbeiten({ kid: c.id });
     el.querySelectorAll('[data-akb]').forEach(b => b.onclick = () => ausBehandlung(c.id, b.dataset.akb));
+    el.querySelectorAll('[data-ake]').forEach(b => b.onclick = () => woanders(c.id, b.dataset.ake));
+    el.querySelectorAll('[data-akz]').forEach(b => b.onclick = async () => { b.disabled = true; try { await woandersZurueck(c.id, b.dataset.akz); } catch (err) { toast(err.message, true); b.disabled = false; } });
     el.querySelectorAll('[data-akr]').forEach(b => b.onclick = () => ansehen(b.dataset.akr));
     FCC._reAkte = () => { if (document.body.contains(el)) FCC.rechnungKarte(c, el); else FCC._reAkte = null; };
   };

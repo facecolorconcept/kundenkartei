@@ -83,10 +83,14 @@
   // Für andere Module (Marketing, Übersicht): immer nur die echten Rechnungen
   FCC.rechnungen = () => (ECHT ? ECHT.liste : []);
   // Für den Jahresabschluss (belege.js): nur Nummer, Tag, Betrag und Zahlart. Bewusst ohne Namen und ohne Akte.
-  // Bezahlt und später storniert: Die Einnahme bleibt am Zahltag stehen, das Storno zählt am Stornotag als Minus.
-  const einnahmen = liste => liste.filter(r => r.nr && r.typ !== 'storno' && r.bezahlt && r.summe).flatMap(r => [
+  // Es zählt nur, wann Geld fließt (§ 11 EStG). Storniert nach Bezahlung:
+  //  geld.zurueck = Datum → Einnahme bleibt am Zahltag, Minus am Tag der Rückzahlung
+  //  geld.zurueck = ''    → kein Geld zurück, es gehört zu einer anderen Rechnung: diese hier zählt gar nicht
+  //  ohne geld (Stornos vor dem 27.12.2026) → wie früher Minus am Stornotag
+  const rueckTag = r => r.storniert.geld ? r.storniert.geld.zurueck : r.storniert.datum;
+  const einnahmen = liste => liste.filter(r => r.nr && r.typ !== 'storno' && r.bezahlt && r.summe && !(r.storniert && !rueckTag(r))).flatMap(r => [
     { nr: r.nr, datum: r.bezahlt.datum, betrag: r.summe, art: r.bezahlt.art },
-    ...(r.storniert ? [{ nr: r.storniert.nr, datum: r.storniert.datum, betrag: -r.summe, art: 'Storno zu ' + r.nr }] : [])]);
+    ...(r.storniert ? [{ nr: r.storniert.nr, datum: rueckTag(r), betrag: -r.summe, art: 'Storno zu ' + r.nr }] : [])]);
   FCC.steuernummer = () => (ECHT && ECHT.einst.steuernr) || ''; // für die ELSTER-Seite in belege.js
   FCC.einnahmen = () => einnahmen(ECHT ? ECHT.liste : []);
   // Nachweis zur Rechnungsnummer: das abgelegte PDF aus Drive, sonst neu erzeugt aus den eingefrorenen Angaben
@@ -165,7 +169,7 @@
   const istOffen = r => ['offen', 'ueberfaellig'].includes(status(r));
 
   async function pruefsumme(r) {
-    const k = { nr: r.nr, typ: r.typ, datum: r.datum, leistungsdatum: r.leistungsdatum, kunde: r.kunde, pos: r.pos, summe: r.summe, zahlung: r.pdfZahlung || '', stornoVon: r.stornoVon || '', studio: r.studio };
+    const k = { nr: r.nr, typ: r.typ, datum: r.datum, leistungsdatum: r.leistungsdatum, kunde: r.kunde, pos: r.pos, summe: r.summe, zahlung: r.pdfZahlung || '', stornoVon: r.stornoVon || '', studio: r.studio, ...(r.hv ? { grund: r.grund || '', stornoVonNr: r.stornoVonNr || '' } : {}) };
     const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(k)));
     return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
   }
@@ -235,7 +239,7 @@
     // Titel und Einleitung
     t(L, y, (test ? 'Test-' : '') + (storno ? 'Stornorechnung' : 'Rechnung'), 20, 1, F.INK); y -= 10; linie(L, y, L + 40, y, F.GOLD, 1.3); y -= 22;
     const vor = String(k.name || '').split(' ')[0];
-    const intro = storno ? `Hiermit storniere ich die Rechnung ${r.stornoVonNr} vom ${fmt(r.stornoVonDatum)} vollständig.`
+    const intro = storno ? `Hiermit storniere ich die Rechnung ${r.stornoVonNr} vom ${fmt(r.stornoVonDatum)} vollständig.${r.hv && r.grund ? ' Grund: ' + r.grund : ''}`
       : `${vor ? 'Hallo ' + vor + ', v' : 'V'}ielen Dank für deinen Besuch. Für meine Leistung berechne ich dir:`;
     umbrechen(intro, 10, 0, R - L).forEach(z => { t(L, y, z, 10); y -= 14; }); y -= 10;
     // Tabelle
@@ -256,7 +260,7 @@
     y -= 4; flaeche(R - 230, y - 9, 230, 26, F.ZART); linie(R - 230, y + 17, R, y + 17, F.GOLD, 1);
     t(R - 220, y, 'Gesamtbetrag', 11, 1, F.INK); t(sp.ges, y, eur(r.summe), 12.5, 1, F.BRONZE, true); y -= 36;
     // Pflichthinweis Kleinunternehmerin und Zahlung
-    t(L, y, 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.', 9.5, 1, F.INK); y -= 18;
+    t(L, y, r.hv ? 'Steuerfrei nach § 19 UStG (Kleinunternehmerregelung).' : 'Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.', 9.5, 1, F.INK); y -= 18;
     umbrechen(r.pdfZahlung || zahlungsText(r), 9.5, 0, R - L).forEach(z => { t(L, y, z, 9.5); y -= 13; });
     if (!storno && !r.bezahlt && S.konto && S.konto.iban) {
       y -= 6; flaeche(L, y - 44, 260, 54, F.ZART);
@@ -339,7 +343,7 @@
       x.datum = heute(); x.nr = naechsteNr(x.datum.slice(0, 4)); x.ziel = zahl(D.einst.ziel) != null ? zahl(D.einst.ziel) : 0;
       x.pos = x.pos.map(p => ({ text: String(p.text).trim(), menge: zahl(p.menge), preis: rund(zahl(p.preis)) }));
       x.summe = summe(x.pos); x.studio = studioJetzt(); x.pdfZahlung = zahlungsText(x);
-      x.hash = await pruefsumme(x);
+      x.hv = 2; x.hash = await pruefsumme(x);
       x.log = (x.log || []).concat({ zeit: jetzt(), was: 'abgeschlossen' + (x.bezahlt ? ', bezahlt ' + x.bezahlt.art : '') });
       if (!D.einst.seit && !x.test) D.einst.seit = x.leistungsdatum;
       return x;
@@ -360,18 +364,29 @@
   async function bezahltZurueck(id) {
     return aendern(() => { const x = finde(id); if (!x || !x.bezahlt) return x; const alt = x.bezahlt; if (alt.sumup && D.sumup[alt.sumup]) delete D.sumup[alt.sumup].rid; delete x.bezahlt; x.log = (x.log || []).concat({ zeit: jetzt(), was: 'Zahlung zurückgenommen (war ' + alt.art + ')' }); return x; });
   }
-  async function stornieren(id, grund) {
+  // Storno statt Löschen: Das Original bleibt unverändert, dazu kommt eine Gegenrechnung mit eigener Nummer.
+  // neu: braucht die Behandlung danach eine neue Rechnung? false = nicht mehr unter „Noch keine Rechnung“
+  async function stornieren(id, grund, neu, geld) {
+    grund = String(grund || '').trim(); if (!grund) throw new Error('Bitte gib einen Grund an. Er gehört zum Nachweis.');
     const st = await aendern(async () => {
       const x = finde(id); if (!x || !x.nr || x.storniert || x.typ === 'storno') throw new Error('Diese Rechnung kann nicht storniert werden.');
       const s = { id: uid(), typ: 'storno', kid: x.kid, kunde: x.kunde, leistungsdatum: x.leistungsdatum, datum: heute(), stornoVon: x.id, stornoVonNr: x.nr, stornoVonDatum: x.datum,
-        pos: x.pos.map(p => ({ ...p, preis: -p.preis })), grund: grund || '', ...(x.test ? { test: true } : {}) };
+        pos: x.pos.map(p => ({ ...p, preis: -p.preis })), grund, hv: 2, ...(x.test ? { test: true } : {}) };
       s.nr = naechsteNr(s.datum.slice(0, 4)); s.summe = summe(s.pos); s.studio = studioJetzt(); s.pdfZahlung = zahlungsText(s);
       s.hash = await pruefsumme(s); s.log = [{ zeit: jetzt(), was: 'Storno zu ' + x.nr + (grund ? ': ' + grund : '') }];
-      x.storniert = { datum: s.datum, durch: s.id, nr: s.nr }; x.log = (x.log || []).concat({ zeit: jetzt(), was: 'storniert durch ' + s.nr + (grund ? ': ' + grund : '') });
+      x.storniert = { datum: s.datum, durch: s.id, nr: s.nr, neu: neu !== false, ...(x.bezahlt && geld ? { geld } : {}) }; x.log = (x.log || []).concat({ zeit: jetzt(), was: 'storniert durch ' + s.nr + (grund ? ': ' + grund : '') });
+      if (x.storniert.geld) x.log.push({ zeit: jetzt(), was: geldText(x) });
       D.liste.push(s); return s;
     });
     try { const ab = await pdfAblegen(st); if (ab) await aendern(() => { const x = finde(st.id); if (x) x.pdf = ab; }); } catch (e) { toast('Storno gespeichert, PDF fehlt noch in Drive: ' + e.message, true); }
     return st;
+  }
+  const geldText = x => x.storniert.geld.zurueck ? `${eur(x.summe)} zurückgezahlt am ${fmt(x.storniert.geld.zurueck)}` : 'kein Geld zurückgezahlt, zählt hier nicht als Einnahme';
+  async function stornoGeld(id, zurueck) {
+    return aendern(() => { const x = finde(id); if (!x || !x.storniert || !x.bezahlt) return; x.storniert.geld = { zurueck: zurueck || '' }; x.log = (x.log || []).concat({ zeit: jetzt(), was: geldText(x) }); });
+  }
+  async function stornoNeu(id, neu) {
+    return aendern(() => { const x = finde(id); if (!x || !x.storniert) return; x.storniert.neu = neu; x.log = (x.log || []).concat({ zeit: jetzt(), was: neu ? 'neue Rechnung nötig' : 'keine neue Rechnung nötig' }); });
   }
   async function entwurfSpeichern(r) {
     return aendern(() => { const x = finde(r.id); if (x && x.nr) throw new Error('Die Rechnung ist schon abgeschlossen.'); if (x) Object.assign(x, r); else D.liste.push(r); return r; });
@@ -391,10 +406,10 @@
     const pr = zahl((b.r || {}).pr);
     return { text: l ? l.name : a, menge: 1, preis: pr != null ? pr : (l ? l.preis : '') };
   }
-  // „Schon woanders abgerechnet“: Behandlungen, deren Rechnung es außerhalb der Kartei gibt (z. B. Lexware).
+  // Kurz am 27.12.2026 online: Behandlungen, die als anderswo abgerechnet markiert wurden. Wird nur noch gelesen und in der Akte zurückgenommen.
   // Liegt bei den echten Rechnungen als extern["Akte|Behandlung"] = { nr, am }. Zählt nicht als Einnahme.
   const externZu = (kid, bid) => (ECHT && ECHT.extern && ECHT.extern[kid + '|' + bid]) || null;
-  const hatRechnung = (kid, bid, Q) => !!externZu(kid, bid) || (Q || D).liste.some(r => r.kid === kid && r.bid === bid && r.typ !== 'storno' && !(r.storniert));
+  const hatRechnung = (kid, bid, Q) => !!externZu(kid, bid) || (Q || D).liste.some(r => r.kid === kid && r.bid === bid && r.typ !== 'storno' && (!r.storniert || r.storniert.neu === false));
   // Behandlungen seit Start des Moduls ohne Rechnung (alte Lexware-Zeit bleibt außen vor)
   function ohneRechnung(e, Q) {
     Q = Q || D;
@@ -538,7 +553,7 @@
       ['strasse', 'plz', 'ort', 'email'].forEach(k => { if (!akte[k] && r.kunde[k]) { akte[k] = r.kunde[k]; neu = true; } });
       if (neu) { try { await Store.save(akte); } catch (e) { console.warn(e); } }
     }
-    const vorbereiten = () => { r.pos = r.pos.filter(p => String(p.text || '').trim() || zahl(p.preis)); const tag = r.leistungsdatum > heute() ? heute() : r.leistungsdatum; r.bezahlt = r.zahlart ? { art: r.zahlart, datum: tag, ...(r.sumup ? { sumup: r.sumup } : {}) } : (r.gutschein && summe(r.pos) === 0 ? { art: 'Gutschein', datum: tag } : null); if (!r.bezahlt) delete r.bezahlt; };
+    const vorbereiten = () => { r.pos = r.pos.filter(p => String(p.text || '').trim() || zahl(p.preis)); const tag = r.leistungsdatum > heute() ? heute() : r.leistungsdatum; r.bezahlt = r.zahlart ? { art: r.zahlart, datum: r.zahlTag || tag, ...(r.sumup ? { sumup: r.sumup } : {}) } : (r.gutschein && summe(r.pos) === 0 ? { art: 'Gutschein', datum: tag } : null); if (!r.bezahlt) delete r.bezahlt; };
     s.$('#reEntwurf').onclick = async e => {
       const b = e.currentTarget; b.disabled = true;
       try { vorbereiten(); if (!r.kunde.name && !r.pos.length) throw new Error('Leerer Entwurf, nichts zu speichern.'); r.log = (r.log || []).concat({ zeit: jetzt(), was: 'Entwurf gespeichert' }); await entwurfSpeichern(r); await akteErgaenzen(); s.zu(); toast('Entwurf gespeichert'); nachAenderung(); }
@@ -570,6 +585,7 @@
     const s = sheet(r.nr, r.typ === 'storno' ? 'Stornorechnung' : 'Rechnung', `
       <div class="wrap sec">
         ${o.neu ? `<div class="banner" style="margin-top:0"><span><b>Fertig.</b> Die Rechnung hat die Nummer ${esc(r.nr)}${demo() ? '' : ' und liegt als PDF in Drive'}.${k.email ? ' Jetzt per Mail an ' + esc(k.email) + ' senden?' : ''}</span>${k.email ? '<button class="btn small" data-mail="1">Per Mail senden</button>' : ''}</div>` : ''}
+        ${o.storno ? `<div class="banner" style="margin-top:0;margin-bottom:12px"><span><b>Storniert.</b> Die alte Rechnung bleibt gespeichert, diese Stornorechnung hebt sie auf.</span>${o.storno === 'neu' ? '<button class="btn small" id="reNochmal">Neue Rechnung schreiben</button>' : ''}</div>` : ''}
         ${o.neu && r.kid && !r.test && FCC.treueZeile ? FCC.treueZeile(r.kid) : ''}
         ${r.test ? '<div class="banner re-test" style="margin-top:0;margin-bottom:12px"><span><b>Testrechnung.</b> Zählt nirgends mit. Löschen geht in der Administration unter Testmodus.</span></div>' : ''}
         ${!ok ? '<div class="banner" style="background:#f6dcd7"><span><b>Achtung:</b> Die gespeicherten Angaben passen nicht zur Prüfsumme. Die Datei wurde außerhalb der Kartei verändert.</span></div>' : ''}
@@ -579,7 +595,9 @@
         <table class="ktab re-tab"><thead><tr><th>Leistung</th><th>Menge</th><th>Preis</th><th>Betrag</th></tr></thead><tbody>
           ${r.pos.map(p => `<tr><td>${esc(p.text)}</td><td>${esc(String(p.menge).replace('.', ','))}</td><td>${esc(eur(p.preis))}</td><td>${esc(eur(rund(p.menge * p.preis)))}</td></tr>`).join('')}
         </tbody><tfoot><tr><td colspan="3"><b>Gesamtbetrag</b></td><td><b>${esc(eur(r.summe))}</b></td></tr></tfoot></table>
-        ${r.storniert ? `<div class="banner"><span>Storniert am ${fmt(r.storniert.datum)} durch ${esc(r.storniert.nr)}.</span><button class="btn ghost small" data-zeige="${esc(r.storniert.durch)}">Storno ansehen</button></div>` : ''}
+        ${r.storniert ? `<div class="banner"><span>Storniert am ${fmt(r.storniert.datum)} durch ${esc(r.storniert.nr)}.</span><button class="btn ghost small" data-zeige="${esc(r.storniert.durch)}">Storno ansehen</button></div>
+          ${r.bezahlt && r.summe ? (r.storniert.geld ? `<p class="cmeta" style="margin:8px 0 0">${esc(geldText(r)).replace(/^kein/, 'Kein')}.</p>` : `<p class="cmeta" style="margin:12px 0 6px">Hast du ${esc(eur(r.summe))} am ${fmt(r.storniert.datum)} zurückgezahlt?</p><div class="chips"><button type="button" class="chip" data-geld="1">Ja</button><button type="button" class="chip" data-geld="0">Nein, gehört zu einer anderen Rechnung</button></div>`) : ''}
+          ${r.bid ? `<p class="cmeta" style="margin:8px 0 0">${r.storniert.neu === false ? 'Für diese Behandlung ist keine neue Rechnung nötig.' : 'Die Behandlung steht unter „Noch keine Rechnung“, bis du eine neue schreibst.'} <button class="re-link" id="reStNeu">${r.storniert.neu === false ? 'Doch eine neue schreiben' : 'Keine neue Rechnung nötig'}</button></p>` : ''}` : ''}
         ${r.typ === 'storno' ? `<div class="banner"><span>Storniert die Rechnung ${esc(r.stornoVonNr)}${r.grund ? ': ' + esc(r.grund) : ''}.</span><button class="btn ghost small" data-zeige="${esc(r.stornoVon)}">Rechnung ansehen</button></div>` : ''}
       </div>
       ${istOffen(r) ? `<div class="wrap sec"><h3>Zahlung eingegangen?</h3>
@@ -589,16 +607,71 @@
         ${(r.mails || []).map(m => `<li><span>per Mail an ${esc(m.an)}</span><span class="cmeta">${fmt(m.zeit)}</span></li>`).join('')}</ul>
         <p class="cmeta" style="margin:10px 0 0;overflow-wrap:anywhere">Prüfsumme ${esc(r.hash || '–')} · ${ok ? 'Inhalt unverändert' : 'Inhalt verändert'}</p>
         ${r.bezahlt && !r.storniert ? '<button class="re-link" id="reBz" style="margin-top:8px">Zahlung versehentlich eingetragen? Zurücknehmen</button>' : ''}
-        ${r.nr && !r.storniert && r.typ !== 'storno' ? `<div class="re-storno"><div class="field"><label for="reGrund">Fehler auf der Rechnung? Grund für das Storno (freiwillig)</label><input id="reGrund" placeholder="z. B. falscher Preis"></div><button class="btn ghost small" id="reSt">Stornieren</button></div>` : ''}
       </div>`,
-      `${r.pdf && /^https:\/\/[a-z]+\.google\.com\//.test(r.pdf.link || "") ? `<a class="btn ghost" href="${esc(r.pdf.link)}" target="_blank" rel="noopener">In Drive</a>` : ''}<button class="btn ghost" id="rePdf">PDF</button><button class="btn" data-mail="1">Per Mail</button>`);
+      `${stornierbar(r) ? '<button class="btn ghost" id="reSt">Stornierung</button>' : ''}${r.pdf && /^https:\/\/[a-z]+\.google\.com\//.test(r.pdf.link || "") ? `<a class="btn ghost" href="${esc(r.pdf.link)}" target="_blank" rel="noopener">In Drive</a>` : ''}<button class="btn ghost" id="rePdf">PDF</button><button class="btn" data-mail="1">Per Mail</button>`);
     s.$('#rePdf').onclick = e => pdfZeigen(r, e.currentTarget);
     s.$$('[data-mail]').forEach(b => b.onclick = () => mailen(r));
     s.$$('[data-zeige]').forEach(b => b.onclick = () => ansehen(b.dataset.zeige));
     s.$$('[data-akte]').forEach(b => b.onclick = () => { s.zu(); FCC.openCustomer && FCC.openCustomer(b.dataset.akte); });
     s.$$('[data-bez]').forEach(b => b.onclick = async () => { b.disabled = true; try { await alsBezahlt(r.id, b.dataset.bez, s.$('#reBd').value || heute()); toast('Als bezahlt vermerkt'); nachAenderung(); ansehen(r.id); } catch (e) { toast(e.message, true); b.disabled = false; } });
     const bz = s.$('#reBz'); if (bz) zweiTipps(bz, 'Wirklich zurücknehmen?', async () => { await bezahltZurueck(r.id); nachAenderung(); ansehen(r.id); });
-    const sb = s.$('#reSt'); if (sb) zweiTipps(sb, 'Wirklich stornieren?', async () => { const x = await stornieren(r.id, s.$('#reGrund').value.trim()); toast('Storniert mit ' + x.nr + '. Schreib jetzt bei Bedarf eine neue Rechnung.', true); nachAenderung(); ansehen(x.id); });
+    const sb = s.$('#reSt'); if (sb) sb.onclick = () => stornoBlatt(r.id);
+    const sn = s.$('#reStNeu'); if (sn) sn.onclick = async () => { sn.disabled = true; try { await stornoNeu(r.id, r.storniert.neu === false); nachAenderung(); ansehen(r.id); } catch (e) { toast(e.message, true); sn.disabled = false; } };
+    s.$$('[data-geld]').forEach(b => b.onclick = async () => { b.disabled = true; try { await stornoGeld(r.id, b.dataset.geld === '1' ? r.storniert.datum : ''); nachAenderung(); ansehen(r.id); } catch (e) { toast(e.message, true); b.disabled = false; } });
+    const sw = s.$('#reNochmal'); if (sw) sw.onclick = () => { const x = finde(r.stornoVon); if (x) bearbeiten({ kid: x.kid, bid: x.bid, leistungsdatum: x.leistungsdatum, kunde: { ...x.kunde }, pos: x.pos.filter(p => !p.gs).map(p => ({ ...p })), zahlart: x.bezahlt && !(x.storniert.geld && x.storniert.geld.zurueck) ? x.bezahlt.art : '', ...(x.bezahlt && x.storniert.geld && !x.storniert.geld.zurueck ? { zahlTag: x.bezahlt.datum } : {}) }); };
+  }
+
+  // ---------- Stornierung ----------
+  const stornierbar = r => !!(r && r.nr && !r.storniert && r.typ !== 'storno');
+  const GRUENDE = ['Falscher Preis', 'Falsche Leistung', 'Falsche Angaben zur Kundin', 'Doppelt geschrieben', 'Behandlung fand nicht statt'];
+  // Kachel „Stornierung“: Rechnung aussuchen, darunter alle bisherigen Stornos
+  async function stornoListe() {
+    await FCC.rechnungenLaden();
+    const s = sheet('Stornierung', testAn() ? 'Testmodus' : 'Rechnungen', `<div class="wrap sec"><h3>Welche Rechnung?</h3>
+      <input class="search" id="soSuch" type="search" placeholder="Nummer, Name oder Betrag" aria-label="Rechnung suchen" style="margin-top:10px"><div id="soListe"></div></div>
+      <div class="wrap sec"><h3>Bisherige Stornierungen</h3><div id="soAlt"></div></div>`, '');
+    const neueste = (a, b) => String(b.nr).localeCompare(String(a.nr), 'de', { numeric: true });
+    const zeile = (r, zusatz) => `<li><button class="who" data-so="${esc(r.id)}"><b>${esc(r.nr)} · ${esc((r.kunde || {}).name || '')}</b><span class="cmeta">${fmt(r.datum)} · ${esc(eur(r.summe))}${zusatz ? ' · ' + esc(zusatz) : ''}</span></button></li>`;
+    const alt = D.liste.filter(r => r.typ === 'storno').sort(neueste);
+    s.$('#soAlt').innerHTML = alt.length ? `<ul class="todo">${alt.map(r => zeile(r, `zu ${r.stornoVonNr}${r.grund ? ': ' + r.grund : ''}`)).join('')}</ul>` : '<p class="cmeta" style="margin:10px 0 0">Noch keine.</p>';
+    s.$('#soAlt').querySelectorAll('[data-so]').forEach(b => b.onclick = () => ansehen(b.dataset.so));
+    const malen = () => {
+      const q = s.$('#soSuch').value.toLowerCase().trim();
+      const l = D.liste.filter(r => stornierbar(r) && (!q || [r.nr, (r.kunde || {}).name, eur(r.summe)].join(' ').toLowerCase().includes(q))).sort(neueste);
+      s.$('#soListe').innerHTML = l.length ? `<ul class="todo">${l.slice(0, 20).map(r => zeile(r, STATUS[status(r)][0])).join('')}</ul>${l.length > 20 ? `<p class="cmeta" style="margin:8px 0 0">${l.length - 20} weitere. Such nach Nummer oder Name.</p>` : ''}`
+        : `<p class="cmeta" style="margin:10px 0 0">${q ? 'Nichts gefunden.' : 'Es gibt keine Rechnung, die du stornieren kannst.'}</p>`;
+      s.$('#soListe').querySelectorAll('[data-so]').forEach(b => b.onclick = () => stornoBlatt(b.dataset.so));
+    };
+    s.$('#soSuch').oninput = malen; malen();
+  }
+  function stornoBlatt(id) {
+    const r = finde(id); if (!stornierbar(r)) { toast('Diese Rechnung kann nicht storniert werden.', true); return; }
+    let neu = null, geld = null; const mitGeld = !!(r.bezahlt && r.summe);
+    const s = sheet('Stornierung', r.nr, `<div class="wrap sec">
+        <p style="margin:0"><b>${esc((r.kunde || {}).name || '')}</b> · ${esc(eur(r.summe))}<br><span class="cmeta">${esc(r.pos.map(p => p.text).join(', '))} am ${fmt(r.leistungsdatum)}</span></p></div>
+      <div class="wrap sec"><h3><span class="n">1</span>Warum?</h3>
+        <div class="chips">${GRUENDE.map(g => `<button type="button" class="chip" data-gr="${esc(g)}">${esc(g)}</button>`).join('')}</div>
+        <div class="field full" style="margin-top:12px"><label for="soGrund">Grund (steht auf der Stornorechnung)</label><input id="soGrund" maxlength="160" autocomplete="off" placeholder="Antippen oder selbst schreiben"></div></div>
+      <div class="wrap sec"><h3><span class="n">2</span>Schreibst du danach eine neue Rechnung?</h3>
+        <div class="chips"><button type="button" class="chip" data-neu="1" aria-pressed="false">Ja</button><button type="button" class="chip" data-neu="0" aria-pressed="false">Nein, nicht nötig</button></div></div>
+      ${mitGeld ? `<div class="wrap sec"><h3><span class="n">3</span>Was ist mit den ${esc(eur(r.summe))}?</h3>
+        <div class="chips"><button type="button" class="chip" data-gz="1" aria-pressed="false">Zurückgezahlt</button><button type="button" class="chip" data-gz="0" aria-pressed="false">Nicht zurückgezahlt</button></div>
+        <div class="field" id="soTagF" style="margin-top:12px;max-width:220px" hidden><label for="soTag">Zurückgezahlt am</label><input id="soTag" type="date" value="${heute()}" min="${esc(r.bezahlt.datum)}" max="${heute()}"></div>
+        <p class="cmeta" id="soGeldT" style="margin:10px 0 0" hidden>Das Geld gehört dann zu einer anderen Rechnung, diese hier zählt nicht mehr als Einnahme. Steht die andere nicht in der Kartei, trag die Einnahme unter Belege nach.</p></div>` : ''}
+      <div class="wrap sec"><p class="cmeta" style="margin:0">${esc(r.nr)} bleibt gespeichert und wird nicht verändert. Dazu kommt eine Stornorechnung mit eigener Nummer über ${esc(eur(-r.summe))}.${r.gutschein ? ` Der Gutschein ${esc(r.gutschein.nr)} gilt danach wieder.` : ''}${r.gutscheinVerkauf ? ' Der verkaufte Gutschein bleibt gültig. Storniere ihn im Marketing, wenn er nicht mehr gelten soll.' : ''}</p></div>`,
+      '<button class="btn" id="soOk">Jetzt stornieren</button>');
+    const g = s.$('#soGrund'), ok = s.$('#soOk');
+    const pruefen = () => { ok.disabled = !g.value.trim() || neu === null || (mitGeld && (geld === null || (geld && !s.$('#soTag').value))); s.$$('[data-gr]').forEach(b => b.classList.toggle('on', b.dataset.gr === g.value)); };
+    s.$$('[data-gr]').forEach(b => b.onclick = () => { g.value = b.dataset.gr; pruefen(); });
+    s.$$('[data-neu]').forEach(b => b.onclick = () => { neu = b.dataset.neu === '1'; s.$$('[data-neu]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); pruefen(); });
+    s.$$('[data-gz]').forEach(b => b.onclick = () => { geld = b.dataset.gz === '1'; s.$$('[data-gz]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); s.$('#soTagF').hidden = !geld; s.$('#soGeldT').hidden = geld; pruefen(); });
+    if (mitGeld) s.$('#soTag').oninput = pruefen;
+    g.oninput = pruefen; pruefen();
+    zweiTipps(ok, 'Wirklich stornieren?', async () => { const tag = geld ? s.$('#soTag').value : '';
+      if (geld && (tag > heute() || tag < r.bezahlt.datum)) throw new Error('Der Tag der Rückzahlung passt nicht.');
+      const x = await stornieren(r.id, g.value, neu, mitGeld ? { zurueck: tag } : null);
+      if (r.gutschein && !r.test && FCC.gutscheinZurueck) { try { await FCC.gutscheinZurueck(r.gutschein.nr, r.gutschein.betrag, x.nr); } catch (e) { toast('Storniert, aber der Gutschein wurde nicht wieder freigegeben: ' + e.message, true); } }
+      toast('Storniert mit ' + x.nr); nachAenderung(); ansehen(x.id, { storno: neu ? 'neu' : 'fertig' }); });
   }
 
   // ---------- Per Mail ----------
@@ -755,8 +828,8 @@
       const { von, bis, geschrieben } = daten();
       const z = v => { let x = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(x) && !/^-?\d+(,\d+)?$/.test(x)) x = "'" + x; return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
       const zahlDe = n => (n || 0).toFixed(2).replace('.', ',');
-      const kopf = ['Nummer', 'Art', 'Rechnungsdatum', 'Leistungsdatum', 'Kundin', 'Leistung', 'Betrag in Euro', 'Status', 'Bezahlt am', 'Zahlart', 'SumUp-Code', 'Storno zu', 'Prüfsumme'];
-      const zeilen = geschrieben.sort((a, b) => a.nr.localeCompare(b.nr, 'de', { numeric: true })).map(r => [r.nr, r.typ === 'storno' ? 'Storno' : 'Rechnung', fmt(r.datum), fmt(r.leistungsdatum), r.kunde.name, r.pos.map(p => (p.menge !== 1 ? p.menge + ' x ' : '') + p.text).join(', '), zahlDe(r.summe), STATUS[status(r)][0], r.bezahlt ? fmt(r.bezahlt.datum) : '', r.bezahlt ? r.bezahlt.art : '', r.bezahlt && r.bezahlt.sumup || '', r.stornoVonNr || '', r.hash || '']);
+      const kopf = ['Nummer', 'Art', 'Rechnungsdatum', 'Leistungsdatum', 'Kundin', 'Leistung', 'Betrag in Euro', 'Status', 'Bezahlt am', 'Zahlart', 'SumUp-Code', 'Storno zu', 'Storniert durch', 'Stornogrund', 'Prüfsumme'];
+      const zeilen = geschrieben.sort((a, b) => a.nr.localeCompare(b.nr, 'de', { numeric: true })).map(r => [r.nr, r.typ === 'storno' ? 'Storno' : 'Rechnung', fmt(r.datum), fmt(r.leistungsdatum), r.kunde.name, r.pos.map(p => (p.menge !== 1 ? p.menge + ' x ' : '') + p.text).join(', '), zahlDe(r.summe), STATUS[status(r)][0], r.bezahlt ? fmt(r.bezahlt.datum) : '', r.bezahlt ? r.bezahlt.art : '', r.bezahlt && r.bezahlt.sumup || '', r.stornoVonNr || '', r.storniert ? r.storniert.nr : '', r.grund || '', r.hash || '']);
       const csv = '﻿' + [kopf].concat(zeilen).map(x => x.map(z).join(';')).join('\r\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `Rechnungen_${von}_bis_${bis}.csv`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
       toast('Liste heruntergeladen');
@@ -827,10 +900,11 @@
     el.innerHTML = `
       <div class="hello"><div class="row" style="gap:8px"><h1>Rechnungen</h1><button class="qhelp" data-hilfe="rechnungen" aria-label="Hilfe zu Rechnungen" title="Hilfe">?</button></div>
         <p>Schreiben, als PDF senden, Zahlung abhaken. Abgeschlossene Rechnungen bleiben unverändert gespeichert.</p></div>
-      <div class="re-aktionen">
+      <div class="re-aktionen re-fuenf">
         <button class="re-gross" id="reNeu"><span>+</span><b>Neue Rechnung</b></button>
         <button class="re-gross ghost" id="reSu"><span>${ICON.karte}</span><b>SumUp abgleichen</b></button>
         <button class="re-gross ghost" id="reSteuer"><span>${ICON.ordner}</span><b>Für die Steuer</b></button>
+        <button class="re-gross ghost" id="reStorno"><span>${ICON.storno}</span><b>Stornierung</b></button>
         <button class="re-gross ghost" id="reEin"><span>${ICON.zahnrad}</span><b>Einstellungen</b></button>
       </div>
       ${testAn() ? `<div class="banner re-test" style="margin-top:0"><span><b>Testmodus an.</b> Hier stehen nur Testrechnungen (${D.liste.length}). Sie zählen nirgends mit.</span><span class="row" style="gap:8px">${D.liste.length ? '<button class="btn ghost small" id="reTestLeer">Alle löschen</button>' : ''}<button class="btn small" id="reTestAus">Testmodus beenden</button></span></div>` : ''}
@@ -841,7 +915,7 @@
         <button type="button" class="panel kpi tap" data-rf="entwurf"><b>${entw.length + ohne.length}</b><span>${entw.length} ${entw.length === 1 ? 'Entwurf' : 'Entwürfe'}${ohne.length ? ', ' + ohne.length + ' Behandlung' + (ohne.length === 1 ? '' : 'en') + ' ohne Rechnung' : ''}</span></button>
       </div>
       ${ohne.length ? `<div class="panel card" id="reOhne"><div class="row between"><h2>Noch keine Rechnung</h2><span class="label">${ohne.length}</span></div>
-        <ul class="todo">${ohne.slice(0, 6).map(x => `<li><span class="sev due" aria-hidden="true"></span><button class="who" data-akte="${esc(x.e.id)}"><b>${esc(kname(x.e))}</b><span class="cmeta">${esc(x.b.a)} am ${fmt(x.b.d)}${zahl((x.b.r || {}).pr) != null ? ' · ' + esc(eurKurz(zahl(x.b.r.pr))) : ''}</span></button><button class="btn small" data-aus="${esc(x.e.id)}|${esc(x.b.id)}">Rechnung schreiben</button><button class="btn ghost small" data-ext="${esc(x.e.id)}|${esc(x.b.id)}">Schon woanders abgerechnet</button></li>`).join('')}</ul></div>` : ''}
+        <ul class="todo">${ohne.slice(0, 6).map(x => `<li><span class="sev due" aria-hidden="true"></span><button class="who" data-akte="${esc(x.e.id)}"><b>${esc(kname(x.e))}</b><span class="cmeta">${esc(x.b.a)} am ${fmt(x.b.d)}${zahl((x.b.r || {}).pr) != null ? ' · ' + esc(eurKurz(zahl(x.b.r.pr))) : ''}</span></button><button class="btn small" data-aus="${esc(x.e.id)}|${esc(x.b.id)}">Rechnung schreiben</button></li>`).join('')}</ul></div>` : ''}
       <div class="panel card" id="reTab">
         <div class="row between"><div class="chips" style="margin:0">${[['alle', 'Alle'], ['offen', 'Offen'], ['bezahlt', 'Bezahlt'], ['entwurf', 'Entwürfe'], ['storniert', 'Storniert']].map(([k, t]) => `<button type="button" class="chip ${st.filter === k ? 'on' : ''}" data-filter="${k}" aria-pressed="${st.filter === k}">${esc(t)}</button>`).join('')}</div>
           <select id="reZr" aria-label="Zeitraum" class="re-select">${ZR.map(([k, t]) => `<option value="${k}" ${st.zr === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
@@ -855,6 +929,7 @@
     const $$ = s => el.querySelectorAll(s);
     el.querySelector('#reNeu').onclick = () => bearbeiten();
     el.querySelector('#reSu').onclick = () => sumupAbgleich();
+    el.querySelector('#reStorno').onclick = () => stornoListe();
     el.querySelector('#reSteuer').onclick = () => steuer();
     el.querySelector('#reEin').onclick = () => einstellungen();
     const e2 = el.querySelector('#reEin2'); if (e2) e2.onclick = () => einstellungen();
@@ -868,26 +943,10 @@
     $$('[data-r]').forEach(tr => { const go = () => ansehen(tr.dataset.r); tr.onclick = go; tr.onkeydown = ev => { if (ev.key === 'Enter') go(); }; });
     $$('[data-akte]').forEach(b => b.onclick = () => FCC.openCustomer && FCC.openCustomer(b.dataset.akte));
     $$('[data-aus]').forEach(b => b.onclick = () => { const [kid, bid] = b.dataset.aus.split('|'); ausBehandlung(kid, bid); });
-    $$('[data-ext]').forEach(b => b.onclick = () => woanders(...b.dataset.ext.split('|')));
     const su = el.querySelector('#reSuch');
     su.oninput = () => { st.such = su.value; const p = su.selectionStart; render().then(() => { const n = el.querySelector('#reSuch'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} } }); };
   }
-  // Behandlung aus „Noch keine Rechnung“ nehmen, weil die Rechnung schon in einem anderen Programm steht
-  function woanders(kid, bid) {
-    const e = Store.list(true).find(x => x.id === kid); const b = e && (e.b || []).find(x => x.id === bid); if (!b) return;
-    const s = sheet('Schon woanders abgerechnet', 'Rechnungen', `<div class="wrap sec">
-      <p style="margin:0 0 14px"><b>${esc(kname(e))}</b><br><span class="cmeta">${esc(b.a)} am ${fmt(b.d)}</span></p>
-      <div class="field full"><label for="exNr">Nummer der anderen Rechnung (freiwillig)</label><input id="exNr" autocomplete="off" maxlength="60" placeholder="Zum Beispiel die Nummer aus Lexware"></div>
-      <p class="cmeta" style="margin:14px 0 0">Die Behandlung verschwindet aus „Noch keine Rechnung“. Als Einnahme zählt sie dadurch nicht. Trag die Einnahme unter Belege mit „Einnahme nachtragen“ ein, sonst fehlt sie im Jahresabschluss.</p></div>`,
-      '<button class="btn" id="exOk">Aus der Liste nehmen</button>');
-    const ok = s.$('#exOk');
-    ok.onclick = async () => {
-      ok.disabled = true; const nr = s.$('#exNr').value.trim();
-      try { await aendernEcht(Q => { Q.extern = Q.extern || {}; Q.extern[kid + '|' + bid] = { nr, am: heute() }; }); s.zu(); toast('Erledigt. Rückgängig machst du es in der Akte.'); nachAenderung(); }
-      catch (err) { toast(err.message, true); ok.disabled = false; }
-    };
-  }
-  async function woandersZurueck(kid, bid) { await aendernEcht(Q => { if (Q.extern) delete Q.extern[kid + '|' + bid]; }); toast('Die Behandlung steht wieder unter „Noch keine Rechnung“.'); nachAenderung(); }
+  async function externZurueck(kid, bid) { await aendernEcht(Q => { if (Q.extern) delete Q.extern[kid + '|' + bid]; }); toast('Die Behandlung steht wieder unter „Noch keine Rechnung“.'); nachAenderung(); }
   function ausBehandlung(kid, bid) {
     const e = Store.list(true).find(x => x.id === kid); const b = e && (e.b || []).find(x => x.id === bid);
     if (!b) return bearbeiten({ kid });
@@ -904,15 +963,14 @@
     const extern = e ? (e.b || []).map(b => ({ ...b, x: externZu(e.id, b.id) })).filter(b => b.x) : [];
     el.innerHTML = `<div class="panel card">
       <div class="row between"><h2>Rechnungen</h2><button class="btn small" id="akReNeu">+ Rechnung</button></div>
-      ${ohne.slice(0, 3).map(b => `<div class="banner"><span>${esc(b.a)} am ${fmt(b.d)} hat noch keine Rechnung.</span><span class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small" data-akb="${esc(b.id)}">Rechnung schreiben</button><button class="btn ghost small" data-ake="${esc(b.id)}">Schon woanders abgerechnet</button></span></div>`).join('')}
+      ${ohne.slice(0, 3).map(b => `<div class="banner"><span>${esc(b.a)} am ${fmt(b.d)} hat noch keine Rechnung.</span><button class="btn small" data-akb="${esc(b.id)}">Rechnung schreiben</button></div>`).join('')}
       ${meine.length ? `<ul class="docs">${meine.map(r => `<li><span><b>${esc(r.nr || 'Entwurf')}</b> · ${esc(eur(r.nr ? r.summe : summe(r.pos)))}<br><span class="cmeta">${fmt(rDatum(r))} · ${esc((r.pos || []).map(p => p.text).join(', '))}</span></span><span class="row" style="gap:8px;flex-wrap:nowrap">${pill(r)}<button class="btn ghost small" data-akr="${esc(r.id)}">${r.nr ? 'Ansehen' : 'Weiter'}</button></span></li>`).join('')}</ul>`
         : (ohne.length ? '' : '<p class="cmeta" style="margin:10px 0 0">Noch keine Rechnung in der Kartei.</p>')}
-      ${extern.map(b => `<p class="cmeta" style="margin:10px 0 0">${esc(b.a)} am ${fmt(b.d)}: woanders abgerechnet${b.x.nr ? ' (' + esc(b.x.nr) + ')' : ''}. <button class="re-link" data-akz="${esc(b.id)}">Rückgängig</button></p>`).join('')}
+      ${extern.map(b => `<p class="cmeta" style="margin:10px 0 0">${esc(b.a)} am ${fmt(b.d)}: keine Rechnung nötig${b.x.nr ? ' (' + esc(b.x.nr) + ')' : ''}. <button class="re-link" data-akz="${esc(b.id)}">Rückgängig</button></p>`).join('')}
     </div>`;
     el.querySelector('#akReNeu').onclick = () => bearbeiten({ kid: c.id });
     el.querySelectorAll('[data-akb]').forEach(b => b.onclick = () => ausBehandlung(c.id, b.dataset.akb));
-    el.querySelectorAll('[data-ake]').forEach(b => b.onclick = () => woanders(c.id, b.dataset.ake));
-    el.querySelectorAll('[data-akz]').forEach(b => b.onclick = async () => { b.disabled = true; try { await woandersZurueck(c.id, b.dataset.akz); } catch (err) { toast(err.message, true); b.disabled = false; } });
+    el.querySelectorAll('[data-akz]').forEach(b => b.onclick = async () => { b.disabled = true; try { await externZurueck(c.id, b.dataset.akz); } catch (err) { toast(err.message, true); b.disabled = false; } });
     el.querySelectorAll('[data-akr]').forEach(b => b.onclick = () => ansehen(b.dataset.akr));
     FCC._reAkte = () => { if (document.body.contains(el)) FCC.rechnungKarte(c, el); else FCC._reAkte = null; };
   };
@@ -957,6 +1015,7 @@
 
   // ---------- Gestaltung ----------
   const ICON = {
+    storno: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11a5 5 0 0 1 0 10h-3"/><path d="M8 6l-4 4 4 4"/></svg>',
     karte: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg>',
     ordner: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg>',
     zahnrad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
@@ -964,7 +1023,8 @@
   const css = document.createElement('style');
   css.textContent = `
     .re-aktionen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-    @media(max-width:700px){.re-aktionen{grid-template-columns:1fr 1fr}}
+    .re-fuenf{grid-template-columns:repeat(5,minmax(0,1fr))}
+    @media(max-width:700px){.re-aktionen{grid-template-columns:1fr 1fr}.re-fuenf .re-gross:first-child{grid-column:1/-1}}
     .re-gross{display:flex;flex-direction:column;align-items:flex-start;gap:8px;border:1px solid var(--rose);background:var(--rose);color:#fff;border-radius:var(--r);padding:16px;min-height:96px;font:inherit;text-align:left;cursor:pointer;transition:transform .15s}
     .re-gross:hover{transform:translateY(-2px)}
     .re-gross span{font-size:26px;line-height:1;display:flex}.re-gross svg{width:26px;height:26px}.re-gross b{font-weight:500;font-size:15.5px;line-height:1.25}
@@ -988,7 +1048,6 @@
     .re-tab{width:100%;margin-top:16px}.re-tab td:nth-child(n+2),.re-tab th:nth-child(n+2){text-align:right;white-space:nowrap}
     .re-select{border:1px solid var(--line);border-radius:99px;background:var(--paper);padding:8px 12px;min-height:40px}
     .re-link{border:0;background:none;color:var(--rose-ink);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;padding:0}
-    .re-storno{display:flex;gap:10px;align-items:flex-end;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);flex-wrap:wrap}.re-storno .field{flex:1 1 220px}
     .re-scharf{background:var(--bad)!important;border-color:var(--bad)!important;color:#fff!important}
     .re-schritte{margin:12px 0 0;padding-left:22px;line-height:1.6}.re-schritte li{margin-bottom:6px}
     .pill.bad{color:var(--bad);border-color:currentColor}

@@ -144,6 +144,13 @@
     g.einl = (g.einl || []).concat({ datum: heute(), betrag: rund(betrag), rnr: rnr || '' });
     g.log = (g.log || []).concat({ zeit: jetzt(), was: `${eur(betrag)} eingelöst${rnr ? ' mit Rechnung ' + rnr : ''}` });
   });
+  // Rechnung mit eingelöstem Gutschein storniert: Betrag wieder freigeben (als Gegeneintrag, nichts wird gelöscht)
+  FCC.gutscheinZurueck = (nr, betrag, rnr) => aendern(() => {
+    const g = gFinde(nr); if (!g) throw new Error('Gutschein ' + nr + ' nicht gefunden.');
+    g.einl = (g.einl || []).concat({ datum: heute(), betrag: -rund(betrag), rnr: rnr || '' });
+    g.log = (g.log || []).concat({ zeit: jetzt(), was: `${eur(betrag)} wieder frei (Storno ${rnr})` });
+    return g;
+  });
   FCC.gutscheinVerkauft = (nr, rnr, bezahlt) => aendern(() => {
     const g = gFinde(nr); if (!g) return;
     g.rnr = rnr; if (bezahlt && !g.bezahlt) g.bezahlt = bezahlt;

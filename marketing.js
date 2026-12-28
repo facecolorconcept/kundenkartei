@@ -1,5 +1,5 @@
 // Modul „Marketing“: Wochenrunde, Aktionen planen (auch als Massenaktion für viele Kundinnen), Gutscheine,
-// Übersicht „Was bringt was“, Bewertungen, Wiederkommen, Freundinnen-Karten, Partnerinnen und die Brauen-Reihe.
+// Übersicht „Was bringt was“, Bewertungen, Wiederkommen, Freundinnen-Karten, Partnerinnen, Brauen-Reihe und Teleprompter.
 // Daten: Drive-Ordner „Administration“, Datei marketing.json. Kundinnen-Daten bleiben in ihren Akten.
 // Rechtliche Leitplanken (siehe Hilfe): Angebote per Mail oder WhatsApp nur mit Einwilligung „Angebote“,
 // keine Belohnung für Bewertungen, Fotos nur mit Einwilligung „Veröffentlichung“.
@@ -596,6 +596,7 @@
     herz: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
     haus: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
     stempel: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="8" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="16" cy="12" r="1.6"/>',
+    prompter: '<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M9 7h6M9 10h6M9 13h3"/><circle cx="12" cy="17.5" r="1"/>',
     braue: '<path d="M3 11c3-3.5 7-4.5 10.5-3.5S19 10 21 11.5"/><circle cx="12" cy="16" r="2.5"/>'
   };
   const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -605,7 +606,8 @@
     const el = document.getElementById('mod-brows'); if (!el) return;
     if (!D) { el.innerHTML = '<div class="panel empty">Marketing wird geladen …</div>'; try { await FCC.marketingLaden(); } catch (e) { el.innerHTML = `<div class="panel empty">Marketing konnte nicht geladen werden: ${esc(e.message)}</div>`; return; } }
     if (FCC.rechnungenLaden) { try { await FCC.rechnungenLaden(); } catch (e) {} }
-    const V = { start: vStart, treue: vTreue, aktionen: vAktionen, gutscheine: vGutscheine, zahlen: vZahlen, bewertungen: vBewertungen, wieder: vWieder, empfehlungen: vEmpf, partner: vPartner, brows: vBrows };
+    if (FCC.prompterLaden) { try { await FCC.prompterLaden(); } catch (e) {} }
+    const V = { start: vStart, treue: vTreue, aktionen: vAktionen, gutscheine: vGutscheine, zahlen: vZahlen, bewertungen: vBewertungen, wieder: vWieder, empfehlungen: vEmpf, partner: vPartner, brows: vBrows, prompter: vPrompter };
     (V[st.v] || vStart)(el);
     el.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { st.v = b.dataset.mv; render(); window.scrollTo(0, 0); });
     el.querySelectorAll('[data-hilfe]').forEach(b => b.onclick = () => FCC.hilfe && FCC.hilfe(b.dataset.hilfe));
@@ -617,7 +619,8 @@
     const zuf = zufriedenOhneFrage().length; const fae = faellig().filter(x => x.t !== 'lange' && x.n >= -7).length;
     const gsAlt = D.gutscheine.filter(g => !g.storniert && gRest(g) > 0 && (!g.bezahlt || tageBis(g.gueltig) <= 90)).length;
     const browsOffen = FCC.browsOffen ? FCC.browsOffen() : 0;
-    return { aufg, zuf, fae, gsAlt, browsOffen };
+    const reel = !!(FCC.prompterOffen && FCC.prompterOffen());
+    return { aufg, zuf, fae, gsAlt, browsOffen, reel };
   }
   function vStart(el) {
     const w = wochenrunde();
@@ -635,7 +638,8 @@
           ${w.fae ? `<li><span class="sev due" aria-hidden="true"></span><button class="who" data-mv="wieder"><b>${w.fae} ${w.fae === 1 ? 'Kundin ist' : 'Kundinnen sind'} wieder fällig</b><span class="cmeta">Nachbehandlung, Lifting oder Auffrischung</span></button></li>` : ''}
           ${w.gsAlt ? `<li><span class="sev warn" aria-hidden="true"></span><button class="who" data-mv="gutscheine"><b>${w.gsAlt} ${w.gsAlt === 1 ? 'Gutschein braucht' : 'Gutscheine brauchen'} Aufmerksamkeit</b><span class="cmeta">nicht bezahlt oder läuft bald ab</span></button></li>` : ''}
           ${w.browsOffen ? `<li><span class="sev due" aria-hidden="true"></span><button class="who" data-mv="brows"><b>Brauen-Reihe: ${w.browsOffen} ${w.browsOffen === 1 ? 'Folge wartet' : 'Folgen warten'}</b><span class="cmeta">nächster Schritt offen</span></button></li>` : ''}
-          ${!w.aufg.length && !w.zuf && !w.fae && !w.gsAlt && !w.browsOffen ? '<li class="cmeta">Diese Woche ist nichts offen. Plan doch die nächste Aktion.</li>' : ''}
+          ${w.reel ? `<li><span class="sev info" aria-hidden="true"></span><button class="who" data-mv="prompter"><b>Reel der Woche filmen</b><span class="cmeta">Text schreiben und mit dem Teleprompter ablesen</span></button></li>` : ''}
+          ${!w.aufg.length && !w.zuf && !w.fae && !w.gsAlt && !w.browsOffen && !w.reel ? '<li class="cmeta">Diese Woche ist nichts offen. Plan doch die nächste Aktion.</li>' : ''}
         </ul>
       </div>
       <div class="mk-kacheln">
@@ -648,6 +652,7 @@
         ${kachel('empfehlungen', 'herz', 'Freundinnen-Karten', `${D.empfehlungen.reduce((s, x) => s + x.eingeloest.length, 0)} eingelöst`)}
         ${kachel('partner', 'haus', 'Partnerinnen', `${D.partner.length} vor Ort`)}
         ${kachel('brows', 'braue', 'Brauen-Reihe', 'Instagram-Format')}
+        ${kachel('prompter', 'prompter', 'Teleprompter', FCC.prompterZahl && FCC.prompterZahl() ? `${FCC.prompterZahl()} zu filmen` : 'Text beim Filmen ablesen')}
       </div>
       <div class="panel card">
         <div class="row between"><button class="htap" data-mv="aktionen"><h2>Als Nächstes ›</h2></button><button class="btn small" id="mkNeu">+ Aktion</button></div>
@@ -804,6 +809,12 @@
     el.innerHTML = `${zurueckKnopf()}<div id="mkBrows"></div>`;
     browsEl = el.querySelector('#mkBrows');
     if (FCC.browsModul) FCC.browsModul.render(browsEl); else browsEl.innerHTML = '<p class="empty">Die Brauen-Reihe ist nicht geladen.</p>';
+  }
+
+  function vPrompter(el) {
+    el.innerHTML = `${zurueckKnopf()}<div id="mkPrompter" class="mk-spalte"></div>`;
+    const z = el.querySelector('#mkPrompter');
+    if (FCC.prompterModul) FCC.prompterModul.render(z); else z.innerHTML = '<p class="empty">Der Teleprompter ist nicht geladen.</p>';
   }
 
   // ---------- Treuekarte ----------
@@ -1102,6 +1113,7 @@
     .mk-kachel:hover{transform:translateY(-2px);border-color:var(--rose)}
     .mk-kachel b{font-family:var(--display);font-size:20px;font-weight:600;line-height:1.15;margin-top:6px}.mk-kachel>span:last-child{font-size:13px;color:var(--muted)}
     .mk-ic{width:40px;height:40px;border-radius:12px;background:var(--rose-soft);color:var(--rose-ink);display:flex;align-items:center;justify-content:center}.mk-ic svg{width:22px;height:22px}
+    .mk-spalte{display:flex;flex-direction:column;gap:16px}
     .mk-back{display:block!important;margin-bottom:-6px}
     .mk-tick{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--rose);background:transparent;flex-shrink:0;padding:0;position:relative;cursor:pointer}
     .mk-tick.on{background:var(--rose-soft)}.mk-tick.on::after{content:"";position:absolute;left:8px;top:4px;width:6px;height:11px;border:solid var(--rose-ink);border-width:0 2px 2px 0;transform:rotate(45deg)}

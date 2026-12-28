@@ -144,7 +144,7 @@
       'Erledigt? Tippe auf den <b>Kreis</b> vor der Aufgabe. Die Erinnerung verschwindet dann auch aus dem Kalender.',
       'Ändern oder löschen: Aufgabe antippen.'
     ], tipp: 'Deine Aufgaben stehen auch in <b>Gmail</b> (rechte Seitenleiste) und in der App <b>Google Tasks</b>. Die Mitteilung aufs iPhone kommt über den <b>Google Kalender</b>: Installiere dafür die Google-Kalender-App oder richte dein Studio-Konto im iPhone-Kalender ein.' },
-    { id: 'marketing', t: 'Marketing', k: 'Aktionen, Gutscheine, Treuekarte, Bewertungen, Wiederkommen', s: [
+    { id: 'marketing', t: 'Marketing', k: 'Aktionen, Gutscheine, Treuekarte, Teleprompter, Bewertungen, Wiederkommen', s: [
       'Tippe auf <b>Marketing</b>. Oben steht deine <b>Wochenrunde</b>: was diese Woche dran ist. Ein Tipp auf den Kreis hakt eine Aufgabe ab, ein Tipp auf den Text öffnet sie.',
       '<b>Aktionen planen</b>: Im <b>Jahresplan</b> stehen gestrichelt Vorschläge wie Valentinstag, Muttertag oder Weihnachtsgutscheine. Ein Tipp legt die Aktion mit Text, Zeitraum und Aufgaben an.',
       'In der Aktion schreibst du in ein bis drei Sätzen, was du sagen willst, und wählst bei <b>Wo?</b> die Kanäle. <b>Texte aus deinem Satz vorschlagen</b> macht daraus fertige Texte für Instagram, Google, WhatsApp-Status, Facebook, Website und Flyer. <b>Kopieren</b> und dort einfügen.',
@@ -158,6 +158,7 @@
       '<b>Wiederkommen</b>: Fällige Nachbehandlungen, Lifts und Kundinnen, die lange nicht da waren. Mit Einwilligung per Mail oder WhatsApp, oder alle zusammen als Aktion.',
       '<b>Freundinnen-Karten</b> und <b>Partnerinnen</b>: Karte für eine zufriedene Kundin als PDF, die Kartei merkt sich, wer wen gebracht hat. Partnerinnen vor Ort pflegst du einmal im Monat.',
       '<b>Treuekarte</b>: Stempel pro bezahltem Besuch, nach 6 Besuchen ist ein Brow Lift geschenkt. Alles dazu im Kapitel Treuekarte.',
+      '<b>Teleprompter</b>: Text schreiben, Kamera starten und beim Filmen ablesen. Alles dazu im Kapitel Teleprompter.',
       'In jeder <b>Akte</b> gibt es die Karte <b>Marketing</b>: Aktion für diese Kundin, Treuekarte, Gutschein, Freundinnen-Karte und <b>+ Brauen-Folge</b>.'
     ], faq: [
       ['Wann darf ich Kundinnen Angebote schicken?', 'Nur mit der Einwilligung „Angebote“. Du holst sie in der Akte bei den Einwilligungen: Chip „Angebote“ antippen, „Einwilligung einholen“, die Kundin unterschreibt am iPad. Die Einwilligung „Mail-Erinnerung“ gilt nur für Erinnerungen an Nachbehandlungen.'],
@@ -179,6 +180,30 @@
       ['Ist das Geschenk eine Einnahme?', 'Nein. Der T-Gutschein wurde nicht verkauft und taucht nicht beim Jahresabschluss auf. Eingelöst steht die Rechnung auf 0 €.'],
       ['Muss ich die Datenschutzhinweise anpassen?', 'Ja, ein Satz reicht: Für die Treuekarte zähle ich deine bezahlten Besuche und lege nach 6 Besuchen einen Geschenk-Gutschein an. Die Treuekarte steht auch in der Datenauskunft.']
     ], tipp: 'Sag es beim Bezahlen: „Das war dein vierter Stempel, noch zwei, dann ist dein Brow Lift geschenkt.“ Das wirkt mehr als jede Nachricht.' },
+    { id: 'prompter', t: 'Marketing: Teleprompter', k: 'Text beim Filmen vom Bildschirm ablesen', s: [
+      'Tippe auf <b>Marketing › Teleprompter</b> und dann auf <b>+ Neuer Text</b>. Schreib so, wie du sprichst. Darunter siehst du, wie lang dein Video ungefähr wird und welche Sätze noch nach Papier klingen.',
+      'Mit <b>+ Pause</b> und <b>+ Lächeln</b> setzt du dir kleine Regieanweisungen in den Text. <b>+ Betonen</b> hebt ein Wort hervor. Nichts davon wird mitgelesen oder gefilmt.',
+      '<b>Mein Tempo messen</b>: Lies einmal laut vor. Die Kartei stellt den Text dann auf dein eigenes Sprechtempo ein.',
+      'Den Text kannst du in Ruhe am Notebook schreiben. Er ist danach auch auf iPhone und iPad da.',
+      'Tippe auf <b>Starten</b>. Beim ersten Mal fragt das Gerät nach Kamera und Mikrofon: beides <b>erlauben</b>.',
+      'Mit <b>Üben</b> läuft nur der Text, es wird nichts aufgenommen. <b>Tempo</b> und <b>Schrift</b> stellst du mit − und + ein, auch mitten in der Aufnahme. Die Kartei merkt sich beides auf diesem Gerät.',
+      'Der <b>rote Knopf</b> startet die Aufnahme. Erst zählt es herunter, dann läuft der Text. Lies in der Zeile neben dem kleinen Pfeil, dann schaust du fast in die Kamera.',
+      '<b>Der Text wartet auf dich</b>: Er läuft, solange du sprichst. Machst du eine Pause, hält er an. Ein Tipp auf den Text hält ihn ganz an, noch ein Tipp, und es geht weiter. Mit dem Finger kannst du den Text auch schieben.',
+      'Ist der Text zu Ende, stoppt die Aufnahme nach gut zwei Sekunden von selbst. Schau dir das Video an und tippe auf <b>Video sichern</b>. Am iPhone wählst du dann noch einmal <b>Video sichern</b>, damit es in deinen Fotos landet.',
+      '<b>Mit dem Zusatzbildschirm hinter der Kamera</b>: Bildschirm am iPhone anbringen und die Bildschirmsynchronisierung starten. Im Teleprompter unten links auf <b>Hinten</b> wechseln. Der Zusatzbildschirm zeigt dann dich und den Text. Stell oben rechts den Vorlauf auf <b>10 Sekunden</b>, damit du Zeit hast, dich hinzustellen.',
+      'Oben rechts kannst du auf <b>Satz für Satz</b> umstellen. Dann siehst du immer einen Satz hell und den nächsten schon blass. Lies ihn, schau in die Kamera und sag ihn frei.'
+    ], faq: [
+      ['Wie merkt niemand, dass ich ablese?', 'Stell dich etwa eineinhalb Meter vom Gerät weg, dann sieht man deine Augen kaum wandern. Das Gerät steht auf Augenhöhe. Lies den Text vorher dreimal laut. Und wenn du ein Wort anders sagst als geplant: weiterreden, das klingt echt.'],
+      ['Hört die Kartei mit, was ich sage?', 'Sie misst nur, ob es laut oder leise ist, und zwar auf deinem Gerät. Sie versteht keine Wörter und schickt nichts weg.'],
+      ['Der Text wartet, obwohl ich spreche.', 'Geh näher ans Gerät oder sprich etwas lauter. Du kannst auch oben rechts „Text läuft weiter“ einstellen.'],
+      ['Sieht man den Text im fertigen Video?', 'Nein. Aufgenommen wird nur das Kamerabild mit Ton.'],
+      ['Wo liegt das Video?', 'Nur auf deinem Gerät. Die Kartei lädt es nirgendwo hoch. Schließt du den Teleprompter, ohne zu sichern, ist es weg. Deshalb fragt die Kartei vorher nach.'],
+      ['Warum sehe ich mich spiegelverkehrt?', 'Mit der vorderen Kamera siehst du dich wie im Spiegel. Im fertigen Video ist alles richtig herum, auch Schrift.'],
+      ['Der Text ist auf dem Zusatzbildschirm spiegelverkehrt. Was tun?', 'Manche Zusatzbildschirme spiegeln das Bild. Schalte das am Zusatzbildschirm aus.'],
+      ['Die Kamera startet nicht.', 'Schließe andere Apps, die die Kamera benutzen. Hilft das nicht, schließe die Kartei ganz und öffne sie neu, oder öffne sie direkt in Safari.'],
+      ['Kann ich mit der normalen iPhone-Kamera filmen?', 'Ja. Wähle beim Text „Nur der Text“ und stell das iPad mit dem Text hinter das iPhone.'],
+      ['Darf eine Kundin mit im Bild sein?', 'Nur, wenn sie vorher in die Veröffentlichung eingewilligt hat. Achte auch darauf, dass keine Namen oder Akten zu sehen sind.']
+    ], tipp: 'Nicht Wort für Wort ablesen. Schreib kurze Sätze und schau zwischendurch direkt in die Kamera.' },
     { id: 'brows', t: 'Marketing: Brauen-Reihe', k: 'Im Bereich Marketing: deine Reihe „If I could do your Brows“ Schritt für Schritt', s: [
       'Darum geht es: Eine Interessentin schickt dir ein Foto ihrer Brauen. Du zeigst ihr am Bild, wie du sie machen würdest, und veröffentlichst das mit ihrer Erlaubnis auf Instagram.',
       'Leg die Interessentin als Kundin an (Name reicht) und tippe ganz unten in der Akte auf <b>+ Brauen-Folge</b>.',

@@ -643,7 +643,7 @@ ${INH}`;
     el.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { filt = x.dataset.g && filt !== x.dataset.g ? x.dataset.g : null; renderModule(); });
     el.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { pending = { cid: x.dataset.c, bid: x.dataset.b }; FCC.openCustomer(x.dataset.c); });
   }
-  FCC.openBrows = (cid, bid) => { pending = { cid, bid }; FCC.openCustomer(cid); };
+  FCC.openBrows = (cid, bid) => { pending = { cid, bid }; Promise.resolve(FCC.openCustomer(cid)).then(() => FCC.akteTab && FCC.akteTab('extras')); };
 
   const st = document.createElement('style');
   st.textContent = '.bed{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;margin-top:12px;align-items:start}' +

@@ -630,11 +630,11 @@
     const kachel = (v, ic, t, z) => `<button class="mk-kachel" data-mv="${v}"><span class="mk-ic">${svg(ICON[ic])}</span><b>${esc(t)}</b><span>${z}</span></button>`;
     el.innerHTML = `
       <div class="hello"><div class="row" style="gap:8px"><h1>Marketing</h1><button class="qhelp" data-hilfe="marketing" aria-label="Hilfe zum Marketing" title="Hilfe">?</button></div>
-        <p>Aktionen planen, Gutscheine verkaufen und sehen, was dir Kundinnen bringt. 30 Minuten pro Woche reichen.</p></div>
+        </div>
       <div class="panel card">
         <div class="row between"><h2>Deine Wochenrunde</h2><span class="label">bis ${fmt(plusTage(heute(), 7))}</span></div>
         <ul class="todo">
-          ${w.aufg.slice(0, 4).map(({ a, x }) => `<li><span class="sev ${x.d < heute() ? 'warn' : 'due'}" aria-hidden="true"></span><button class="mk-tick" data-wok="${esc(a.id)}|${esc(x.id)}" aria-label="erledigt"></button><button class="who" data-wa="${esc(a.id)}"><b>${esc(x.t)}</b><span class="cmeta">${esc(a.titel)} · ${x.d < heute() ? 'überfällig seit ' : ''}${fmt(x.d)}</span></button></li>`).join('')}
+          ${w.aufg.slice(0, 3).map(({ a, x }) => `<li><span class="sev ${x.d < heute() ? 'warn' : 'due'}" aria-hidden="true"></span><button class="mk-tick" data-wok="${esc(a.id)}|${esc(x.id)}" aria-label="erledigt"></button><button class="who" data-wa="${esc(a.id)}"><b>${esc(x.t)}</b><span class="cmeta">${esc(a.titel)} · ${x.d < heute() ? 'überfällig seit ' : ''}${fmt(x.d)}</span></button></li>`).join('')}
           ${w.zuf ? `<li><span class="sev info" aria-hidden="true"></span><button class="who" data-mv="bewertungen"><b>${w.zuf} zufriedene ${w.zuf === 1 ? 'Kundin' : 'Kundinnen'} nach Bewertung fragen</b><span class="cmeta">persönlich oder mit der Bewertungskarte</span></button></li>` : ''}
           ${w.fae ? `<li><span class="sev due" aria-hidden="true"></span><button class="who" data-mv="wieder"><b>${w.fae} ${w.fae === 1 ? 'Kundin ist' : 'Kundinnen sind'} wieder fällig</b><span class="cmeta">Nachbehandlung, Lifting oder Auffrischung</span></button></li>` : ''}
           ${w.gsAlt ? `<li><span class="sev warn" aria-hidden="true"></span><button class="who" data-mv="gutscheine"><b>${w.gsAlt} ${w.gsAlt === 1 ? 'Gutschein braucht' : 'Gutscheine brauchen'} Aufmerksamkeit</b><span class="cmeta">nicht bezahlt oder läuft bald ab</span></button></li>` : ''}
@@ -647,14 +647,16 @@
         ${kachel('aktionen', 'aktion', 'Aktionen planen', `${D.aktionen.filter(a => a.status !== 'fertig').length} geplant`)}
         ${kachel('gutscheine', 'gutschein', 'Gutscheine', `${esc(eurKurz(offenWert))} offen`)}
         ${kachel('treue', 'stempel', 'Treuekarte', tE().an ? `${D.gutscheine.filter(g => g.treue && !g.storniert && gRest(g) > 0).length} Geschenke offen` : 'aus')}
-        ${kachel('zahlen', 'zahlen', 'Was bringt was?', 'Herkunft und Umsatz')}
         ${kachel('bewertungen', 'stern', 'Bewertungen', `${w.zuf} zu fragen`)}
         ${kachel('wieder', 'zurueck', 'Wiederkommen', `${faellig().length} auf der Liste`)}
+        ${kachel('prompter', 'prompter', 'Teleprompter', FCC.prompterZahl && FCC.prompterZahl() ? `${FCC.prompterZahl()} zu filmen` : 'Text beim Filmen')}
+      </div>
+      ${FCC.falt({ k: 'mk-mehr', t: 'Weitere Bereiche', u: 'Freundinnen, Partnerinnen, Brauen-Reihe, Zahlen' }, `<div class="mk-kacheln">
         ${kachel('empfehlungen', 'herz', 'Freundinnen-Karten', `${D.empfehlungen.reduce((s, x) => s + x.eingeloest.length, 0)} eingelöst`)}
         ${kachel('partner', 'haus', 'Partnerinnen', `${D.partner.length} vor Ort`)}
         ${kachel('brows', 'braue', 'Brauen-Reihe', 'Instagram-Format')}
-        ${kachel('prompter', 'prompter', 'Teleprompter', FCC.prompterZahl && FCC.prompterZahl() ? `${FCC.prompterZahl()} zu filmen` : 'Text beim Filmen ablesen')}
-      </div>
+        ${kachel('zahlen', 'zahlen', 'Was bringt was?', 'Herkunft und Umsatz')}
+      </div>`)}
       <div class="panel card">
         <div class="row between"><button class="htap" data-mv="aktionen"><h2>Als Nächstes ›</h2></button><button class="btn small" id="mkNeu">+ Aktion</button></div>
         ${naechste.length ? `<ul class="todo">${naechste.map(a => `<li><button class="who" data-wa="${esc(a.id)}"><b>${esc(a.titel)}</b><span class="cmeta">${esc(zeitraumText(a) || 'ohne Datum')} · ${esc((STATUS.find(x => x[0] === a.status) || [, ''])[1])} · ${esc(a.kanaele.join(', '))}</span></button></li>`).join('')}</ul>` : '<p class="cmeta" style="margin:10px 0 0">Noch keine Aktion. Im Jahresplan findest du Vorschläge wie Valentinstag oder Muttertag.</p>'}
@@ -1064,9 +1066,10 @@
         ${ak.map(a => { const v = (a.versand || {})[c.id]; return `<li><span>Aktion „${esc(a.titel)}“<br><span class="cmeta">${v ? ({ mail: 'Mail gesendet', wa: 'WhatsApp geöffnet', pers: 'persönlich angesprochen' }[v.k] || '') + ' am ' + fmt(v.z) : 'noch nicht angeschrieben'}</span></span><button class="btn ghost small" data-mka="${esc(a.id)}">Öffnen</button></li>`; }).join('')}
         ${gs.map(g => `<li><span>Gutschein ${esc(g.nr)} gekauft<br><span class="cmeta">${esc(g.art === 'leistung' ? g.leistung : eur(g.wert))} · ${esc(gStatus(g)[0])}</span></span><button class="btn ghost small" data-mkg="${esc(g.id)}">Öffnen</button></li>`).join('')}
         ${em.map(x => `<li><span>Freundinnen-Karte ${esc(x.code)}<br><span class="cmeta">${x.eingeloest.length}× eingelöst</span></span><button class="btn ghost small" data-mke="${esc(x.id)}">Öffnen</button></li>`).join('')}</ul>` : ''}
-      ${!darfAngebote({ ew: FCC.einwilligungKurz ? FCC.einwilligungKurz(c) : {} }) ? '<p class="cmeta" style="margin:10px 0 0">Für Angebote per Mail oder WhatsApp fehlt die Einwilligung „Angebote“. Du holst sie oben bei den Einwilligungen ein.</p>' : ''}
+      ${!darfAngebote({ ew: FCC.einwilligungKurz ? FCC.einwilligungKurz(c) : {} }) ? '<button type="button" class="btn ghost small" id="mkEw" style="margin-top:12px">Einwilligung für Angebote einholen</button>' : ''}
     </div>`;
     const e = finde(c.id) || c;
+    const me = el.querySelector('#mkEw'); if (me) me.onclick = () => FCC.formStart(c, 'angebote', { u: { rerender: () => Promise.resolve(FCC.openCustomer(c.id)).then(() => FCC.akteTab('extras')) } });
     el.querySelector('#mkA').onclick = () => aktionNeu({ titel: 'Angebot für ' + (c.vorname || ''), kanaele: ['Kundinnen direkt'], ziel: { ids: [c.id], modus: 'liste', label: kname(c) }, von: heute(), bis: plusTage(heute(), 14) });
     el.querySelector('#mkG').onclick = () => gutscheinNeu({ von: kname(c), vonKid: c.id });
     el.querySelector('#mkE').onclick = () => freundinnenKarte(e);

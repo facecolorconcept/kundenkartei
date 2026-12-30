@@ -268,7 +268,7 @@
     if (ma) {
       const sfName = { alle: '', offen: 'Einwilligung offen', web: 'Darf gepostet werden', mail: 'Mail-Erinnerung erlaubt', news: 'Angebote erlaubt' }[schnellFilter] || '';
       const label = [listFilter && listFilter.label, sfName, $('#search').value.trim() && 'Suche „' + $('#search').value.trim() + '“'].filter(Boolean).join(', ') || 'alle Kundinnen';
-      ma.hidden = showArchiv || !list.length;
+      ma.hidden = showArchiv || !list.length || !(listFilter || sfName || $('#search').value.trim());
       ma.textContent = `Aktion für diese ${list.length} ${list.length === 1 ? 'Kundin' : 'Kundinnen'} starten`;
       ma.onclick = () => FCC.aktionFuerListe(list.filter(x => !x.nurKontakt).map(x => x.id), label);
     }
@@ -280,7 +280,7 @@
       so.innerHTML = '<option value="name">Nach Nachname</option><option value="vorname">Nach Vorname</option><option value="zuletzt">Zuletzt behandelt zuerst</option><option value="lange">Am längsten nicht da</option><option value="neu">Neu angelegt zuerst</option>';
       $('#search').after(so); so.onchange = () => { sortMode = so.value; renderList(); };
     }
-    so.value = sortMode;
+    so.value = sortMode; const sfe = document.getElementById('schnellFilter'); if (sfe && !sfe.hidden) sfe.append(so); else $('#search').after(so);
     let ab = document.getElementById('archivBtn');
     if (!ab) {
       ab = document.createElement('button'); ab.id = 'archivBtn'; ab.type = 'button'; ab.className = 'btn ghost small'; ab.style.alignSelf = 'flex-start';
@@ -311,6 +311,7 @@
 
   async function openCustomer(id) {
     listeZu = true;
+    if (activeId !== id) akteTab = 'heute';
     activeId = id; active = null; loadingDetail = true; render();
     try {
       const e = Store.list(true).find(x => x.id === id);
@@ -322,13 +323,31 @@
   }
 
   // ---------- Akte ----------
+  // Fünf Teile statt einer langen Seite. „Heute“ ist beim Öffnen immer vorn.
+  const ATABS = [['heute', 'Heute'], ['verlauf', 'Verlauf'], ['fotos', 'Fotos'], ['ablage', 'Ablage'], ['extras', 'Extras']];
+  let akteTab = 'heute';
+  const akteZeigen = () => {
+    $$('.akte-teil').forEach(t => { t.hidden = t.dataset.at !== akteTab; });
+    $$('[data-atab]').forEach(b => b.setAttribute('aria-selected', b.dataset.atab === akteTab));
+  };
+  FCC.akteTab = t => { akteTab = t; akteZeigen(); };
+  const AIC = (() => { const s = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`; return {
+    tel: s('<path d="M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>'), wa: s('<path d="M4 20l1.3-4A8 8 0 1 1 8.500 18.800z"/><path d="M9 9.500c.5 3 2.500 5 5.500 5.500"/>'), mail: s('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/>') }; })();
+  // Auffällig ist jede Angabe außer „nein“ oder „keine …“
+  const gesWarn = v => !!String(v || '').trim() && !/^(nein|kein|keine|keine bekannt|nicht bekannt|-|–)\.?$/i.test(String(v).trim());
+  const ewKurz = c => { if (!FCC.einwilligungen) return ''; const e = FCC.einwilligungen(c), T = FCC.einwilligungTypen; return `${T.filter(x => e[x.k].v === true).length} von ${T.length} Einwilligungen erteilt`; };
   function lastTimeCard(c) {
     const b = byDate(c.behandlungen)[0];
     if (!b) return '';
     const f = FORMS[b.art];
+    // Heute schon behandelt: Der Bogen von heute muss nicht groß dastehen
+    if (b.datum === today()) return FCC.falt({ k: 'akte-heute', t: 'Bogen von heute', u: b.art, karte: 1 }, lastTimeInhalt(c, b, f));
+    return lastTimeInhalt(c, b, f);
+  }
+  function lastTimeInhalt(c, b, f) {
     return `<div class="lasttime">
       <div class="row between"><span class="label">Beim letzten Mal · ${esc(b.art)} · ${fmt(b.datum)}${b.nr ? ' · Nr. ' + esc(b.nr) : ''}</span>
-      <span class="row">${FCC.pflegeMail ? `<button class="btn ghost small" data-pflege="${esc(b.id)}" title="${b.pflegeMail ? 'Gesendet am ' + fmt(b.pflegeMail.slice(0, 10)) : 'Pflegehinweise per Mail an die Kundin'}">${b.pflegeMail ? '✓ Pflegehinweise' : 'Pflegehinweise senden'}</button>` : ''}<button class="btn ghost small" data-open="${esc(b.id)}">Bogen öffnen</button></span></div>
+      <span class="row">${FCC.pflegeMail && !(FCC.danachFuer && FCC.danachFuer(c) === b.id && !b.pflegeMail && !(b.danach || {}).pflege) ? `<button class="btn ghost small" data-pflege="${esc(b.id)}" title="${b.pflegeMail ? 'Gesendet am ' + fmt(b.pflegeMail.slice(0, 10)) : 'Pflegehinweise per Mail an die Kundin'}">${b.pflegeMail ? '✓ Pflegehinweise' : 'Pflegehinweise senden'}</button>` : ''}<button class="btn ghost small" data-open="${esc(b.id)}">Bogen öffnen</button></span></div>
       ${b.naechstes ? `<div class="hint">„${esc(b.naechstes)}“</div>` : ''}
       <div class="kv">${f ? f.summary(b.daten || {}).map(([k, v]) => `<div><span class="label">${esc(k)}</span><b>${esc(v)}</b></div>`).join('') : ''}</div>
     </div>`;
@@ -359,37 +378,45 @@
     c.notizen = c.notizen || []; c.fotos = c.fotos || [];
     const sorted = byDate(c.behandlungen);
     const fbOk = !!c.fragebogen;
-    const tel = c.telefon ? `${esc(c.telefon)} <a class="mini" href="https://wa.me/${esc(waNumber(c.telefon))}" target="_blank" rel="noopener">WhatsApp</a>` : '–';
     el.innerHTML = `
       <button class="back" id="backBtn">← Alle Kundinnen</button>
       <div class="panel card">
-        <div class="row between top-align">
-          <div><span class="label">Kundenakte</span><h1>${esc(c.vorname)} ${esc(c.nachname)}</h1></div>
-          <div class="row"><button class="btn ghost small" id="editCust">Daten ändern</button></div>
+        <div class="row between top-align akte-kopf">
+          <div><h1>${esc(c.vorname)} ${esc(c.nachname)}</h1></div>
+          <div class="row"><button class="btn ghost small" id="editCust">Ändern</button></div>
         </div>
         ${c.archiviert ? `<div class="banner"><span><b>Archiviert seit ${fmt(c.archiviert)}.</b> Die Akte bleibt vollständig erhalten, erscheint aber nicht mehr in Übersicht, Liste und Tabelle.</span></div>` : ''}
-        <div class="facts">
-          <div><span class="label">Telefon</span><br>${tel}</div>
+        <div class="akte-kontakt">
+          ${c.telefon ? `<a class="btn ghost small" href="tel:${esc(String(c.telefon).replace(/[^+\d]/g, ''))}">${AIC.tel}Anrufen</a><a class="btn ghost small" href="https://wa.me/${esc(waNumber(c.telefon))}" target="_blank" rel="noopener">${AIC.wa}WhatsApp</a>` : ''}
+          ${c.email ? `<a class="btn ghost small" href="mailto:${encodeURIComponent(c.email).replace('%40', '@')}">${AIC.mail}Mail</a>` : ''}
+          ${!c.telefon && !c.email ? '<span class="cmeta">Noch keine Telefonnummer und keine E-Mail.</span>' : ''}
+        </div>
+        <div class="akte-ges" aria-label="Gesundheit">
+          <span class="pill ${gesWarn(c.allergien) ? 'warn' : ''}">Allergien: ${esc(c.allergien) || 'nicht eingetragen'}</span>
+          <span class="pill ${gesWarn(c.blutverduenner) ? 'warn' : ''}">Blutverdünner: ${esc(c.blutverduenner) || 'nicht gefragt'}</span>
+          <span class="pill ${fbOk ? 'ok' : 'warn'}">${fbOk ? 'Fragebogen ' + fmt(c.fragebogen) : 'Fragebogen fehlt'}</span>
+        </div>
+        ${c.notiz ? `<p class="cnote">${esc(c.notiz)}</p>` : ''}
+        ${FCC.falt({ k: 'akte-daten', t: 'Kontaktdaten und Einwilligungen', u: ewKurz(c) }, `<div class="facts">
+          <div><span class="label">Telefon</span><br>${esc(c.telefon) || '–'}</div>
           <div><span class="label">E-Mail</span><br>${esc(c.email) || '–'}</div>
           ${c.instagram ? `<div><span class="label">Instagram</span><br><a href="https://www.instagram.com/${encodeURIComponent(c.instagram)}/" target="_blank" rel="noopener noreferrer">@${esc(c.instagram)}</a></div>` : ''}
           ${c.geburtsdatum ? `<div><span class="label">Geburtsdatum</span><br>${fmt(c.geburtsdatum)}</div>` : ''}
           ${c.strasse || c.ort ? `<div><span class="label">Anschrift</span><br>${esc(c.strasse)}${c.strasse ? '<br>' : ''}${esc([c.plz, c.ort].filter(Boolean).join(' '))}</div>` : ''}
-          <div><span class="label">Allergien</span><br>${esc(c.allergien) || '–'}</div>
-          <div><span class="label">Blutverdünner</span><br>${esc(c.blutverduenner) || '–'}</div>
-          <div><span class="label">Kontraindikationen</span><br><span class="pill ${fbOk ? 'ok' : 'warn'}">${fbOk ? 'Fragebogen vom ' + fmt(c.fragebogen) : 'Fragebogen fehlt'}</span></div>
           ${(c.herkunft || []).length ? `<div><span class="label">Gefunden über</span><br>${esc(c.herkunft.join(', '))}</div>` : ''}
-          <div style="grid-column:span 2"><span class="label">Google-Bewertung</span><div class="chips" style="margin-top:4px">${[['gebeten', 'gebeten'], ['erhalten', 'erhalten']].map(([k, l]) => { const on = !!(c.bewertung || {})[k]; return `<button type="button" class="chip ${on ? 'on' : ''}" data-bew="${k}" aria-pressed="${on}" title="${on ? 'am ' + fmt(c.bewertung[k]) : ''}">${on ? '✓ ' : ''}${l}</button>`; }).join('')}</div></div>
-        </div>
-        ${c.notiz ? `<p class="cnote">${esc(c.notiz)}</p>` : ''}
-        ${einwilligungZeile(c)}
+        </div>${einwilligungZeile(c)}`)}
       </div>
+      <div class="akte-tabs" role="tablist" aria-label="Teile der Akte">${ATABS.map(([k, t]) => `<button type="button" role="tab" data-atab="${k}" aria-selected="${akteTab === k}">${t}${k === 'verlauf' && sorted.length ? ` <small>${sorted.length}</small>` : k === 'fotos' && allPhotos(c).length ? ` <small>${allPhotos(c).length}</small>` : ''}</button>`).join('')}</div>
+      <div class="akte-teil" data-at="heute">
+      <div id="danachSlot"></div>
       ${FCC.formCard ? '<div id="formSlot"></div>' : `<div class="panel card">
         <span class="label">Neue Behandlung</span>
         <div class="chips">${ARTS.map(a => `<button class="chip add" data-new="${esc(a)}">+ ${esc(a)}</button>`).join('')}</div>
       </div>`}
-      <div id="danachSlot"></div>
       ${lastTimeCard(c)}
       <div id="aufgSlot"></div>
+      </div>
+      <div class="akte-teil" data-at="fotos">
       <div class="panel card">
         <div class="row between"><h2>Vorher / Nachher</h2>
           <div class="row">${FCC.brauenSim ? '<button class="btn ghost small" id="simBtn">Brauen beraten</button>' : ''}${FCC.lippenSim ? '<button class="btn ghost small" id="simLipBtn">Lippen beraten</button>' : ''}<button class="btn small" data-cphoto="Vorher">+ Vorher-Foto</button><button class="btn small" data-cphoto="Nachher">+ Nachher-Foto</button></div></div>
@@ -399,34 +426,42 @@
         ${allPhotos(c, true).some(p => p.ausgeblendet) ? `<button type="button" class="btn ghost small" id="ausgBtn" style="margin-top:10px">${zeigeAusgeblendet ? 'Ausgeblendete Fotos verstecken' : 'Ausgeblendete Fotos zeigen (' + allPhotos(c, true).filter(p => p.ausgeblendet).length + ')'}</button>` : ''}
         ${allPhotos(c, true).length ? '<p class="cmeta" style="margin:8px 0 0">Foto antippen zum Vergrößern, Ausblenden oder Löschen.</p>' : ''}
       </div>
+      </div>
+      <div class="akte-teil" data-at="verlauf">
       <div class="panel card">
         <div class="row between"><h2>Behandlungsverlauf</h2><span class="label">${sorted.length} ${sorted.length === 1 ? 'Eintrag' : 'Einträge'}</span></div>
         ${sorted.length ? `<ul class="timeline">${sorted.map(b => {
           const f = FORMS[b.art];
           const sum = f ? f.summary(b.daten || {}).map(([k, v]) => k + ': ' + v).join(' · ') : '';
           return `<li><span class="tdate">${fmt(b.datum)}</span>
-            <span class="tmain"><b>${esc(b.art)}${b.nr ? ' · Nr. ' + esc(b.nr) : ''}</b>${b.tfp ? ' <span class="pill bh-tfp">TFP</span>' : ''}${(b.fotos || []).length ? ` <span class="cmeta">· ${b.fotos.length} Foto${b.fotos.length > 1 ? 's' : ''}</span>` : ''}<br><span class="cmeta">${esc(sum)}</span></span>
-            <button class="btn ghost small" data-open="${esc(b.id)}">Ansehen</button></li>`;
+            <button type="button" class="tmain zeile" data-open="${esc(b.id)}" title="Bogen öffnen"><b>${esc(b.art)}${b.nr ? ' · Nr. ' + esc(b.nr) : ''}</b>${b.tfp ? ' <span class="pill bh-tfp">TFP</span>' : ''}${(b.fotos || []).length ? ` <span class="cmeta">· ${b.fotos.length} Foto${b.fotos.length > 1 ? 's' : ''}</span>` : ''}<br><span class="cmeta">${esc(sum)}</span></button><span aria-hidden="true" class="cmeta">›</span></li>`;
         }).join('')}</ul>` : '<p class="empty">Noch keine Behandlung. Wähle oben die Behandlung aus.</p>'}
       </div>
-      <div id="reSlot"></div>
       <div class="panel card">
         <div class="row between"><h2>Notizen</h2><span class="label">${c.notizen.length} ${c.notizen.length === 1 ? 'Notiz' : 'Notizen'}</span></div>
-        <div class="field" style="margin-top:10px"><label for="noteText">Neue Notiz</label><textarea id="noteText" rows="2" placeholder="z. B. Termin verschoben"></textarea></div>
+        <div class="field" style="margin-top:10px"><textarea id="noteText" rows="2" aria-label="Neue Notiz" placeholder="Neue Notiz, z. B. Termin verschoben"></textarea></div>
         <button class="btn small" id="noteBtn" style="margin-top:10px">Notiz speichern</button>
         ${c.notizen.length ? `<ul class="docs">${c.notizen.map((n, i) => `<li><span style="white-space:pre-wrap">${esc(n.text)}<br><span class="cmeta">${fmt(n.datum)}</span></span><button class="btn ghost small" style="white-space:nowrap;flex-shrink:0" data-delnote="${i}" aria-label="Notiz löschen">Löschen</button></li>`).join('')}</ul>` : ''}
       </div>
+      </div>
+      <div class="akte-teil" data-at="ablage">
+      <div id="reSlot"></div>
       <div class="panel card">
-          <div class="row between"><h2>Dokumente</h2><button class="btn ghost small" id="docBtn">+ Dokument</button></div>
+          <div class="row between"><h2>Dokumente</h2><button class="btn small" id="docBtn">+ Dokument</button></div>
           <input type="file" id="docInput" accept="image/*,application/pdf,.pdf" multiple hidden>
           <div id="foListe"></div>
           <div id="dokListe"></div>
-          <div class="aktefuss"><button class="btn ghost small" id="auskunftBtn" title="Alle gespeicherten Angaben zur Kundin als PDF, z. B. wenn sie nach DSGVO Auskunft verlangt">Datenauskunft (PDF)</button><button class="btn ghost small" id="archBtn">${c.archiviert ? 'Akte wiederherstellen' : 'Akte archivieren'}</button></div>
         </div>
+      </div>
+      <div class="akte-teil" data-at="extras">
       <div id="mkSlot"></div>
       <div id="browsSlot"></div>
+      <div class="panel card"><h2>Google-Bewertung</h2><div class="chips">${[['gebeten', 'Darum gebeten'], ['erhalten', 'Erhalten']].map(([k, l]) => { const on = !!(c.bewertung || {})[k]; return `<button type="button" class="chip ${on ? 'on' : ''}" data-bew="${k}" aria-pressed="${on}" title="${on ? 'am ' + fmt(c.bewertung[k]) : ''}">${on ? '✓ ' : ''}${l}</button>`; }).join('')}</div></div>
+      <div class="panel card"><h2>Akte verwalten</h2><div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn ghost small" id="auskunftBtn" title="Alle gespeicherten Angaben zur Kundin als PDF, z. B. wenn sie nach DSGVO Auskunft verlangt">Datenauskunft (PDF)</button><button class="btn ghost small" id="archBtn">${c.archiviert ? 'Akte wiederherstellen' : 'Akte archivieren'}</button></div></div>
       </div>`;
     $('#backBtn').onclick = back;
+    $$('[data-atab]').forEach(b => b.onclick = () => FCC.akteTab(b.dataset.atab));
+    akteZeigen();
     if (FCC.aufgabenKarte) FCC.aufgabenKarte($('#aufgSlot'), { kunde: c });
     if (FCC.rechnungKarte) FCC.rechnungKarte(c, $('#reSlot'));
     if (FCC.danachKarte) FCC.danachKarte(c, $('#danachSlot'), { rerender: () => { if (active === c) render(); } });
@@ -591,9 +626,10 @@
       <div class="field"><label for="f-nn">Nachname *</label><input id="f-nn" autocomplete="off" value="${esc(d.nachname)}"></div>
       <div class="field"><label for="f-tel">Telefon</label><input id="f-tel" type="tel" value="${esc(d.telefon)}"></div>
       <div class="field"><label for="f-mail">E-Mail</label><input id="f-mail" type="email" value="${esc(d.email)}"></div>
-      <div class="field"><label for="f-ig">Instagram</label><input id="f-ig" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@name" value="${esc(d.instagram)}"></div>
-      <div class="field"><label for="f-gd">Geburtsdatum</label><input id="f-gd" type="date" value="${esc(d.geburtsdatum)}"></div>
-      <div class="field"><label for="f-str">Straße und Hausnummer</label><input id="f-str" value="${esc(d.strasse)}"></div>
+      </div>${FCC.falt({ k: 'kundin-' + (c ? 'alt' : 'neu'), t: 'Weitere Angaben', u: 'Anschrift, Geburtsdatum, Instagram, Notiz', auf: !!c }, `<div class="grid2 kurz">
+      <div class="field full"><label for="f-ig">Instagram</label><input id="f-ig" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@name" value="${esc(d.instagram)}"></div>
+      <div class="field full"><label for="f-gd">Geburtsdatum</label><input id="f-gd" type="date" value="${esc(d.geburtsdatum)}"></div>
+      <div class="field full"><label for="f-str">Straße und Hausnummer</label><input id="f-str" value="${esc(d.strasse)}"></div>
       <div class="field"><label for="f-plz">PLZ</label><input id="f-plz" inputmode="numeric" value="${esc(d.plz)}"></div>
       <div class="field"><label for="f-ort">Ort</label><input id="f-ort" value="${esc(d.ort)}"></div>
       <div class="field full"><span class="flabel">Wie hat sie dich gefunden?</span><div class="chips" id="f-hk">${HERKUNFT.map(h => `<button type="button" class="chip ${(d.herkunft || []).includes(h) ? 'on' : ''}" data-hk="${esc(h)}" aria-pressed="${(d.herkunft || []).includes(h)}">${esc(h)}</button>`).join('')}</div></div>
@@ -605,7 +641,7 @@
           <div class="field"><label for="f-bv">Blutverdünner</label><select id="f-bv">${['', 'nein', 'ja'].map(v => `<option value="${v}" ${d.blutverduenner === v ? 'selected' : ''}>${v || 'nicht gefragt'}</option>`).join('')}</select></div>
           <div class="field"><label for="f-fb">Fragebogen unterschrieben am</label><input id="f-fb" type="date" value="${esc(d.fragebogen)}"></div>
         </div></details>
-    </div></form>`, 'Speichern');
+    </div>`)}</form>`, 'Speichern');
     $$('#f-hk .chip').forEach(b => b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     $('#f-vn').focus();
     $('#save').onclick = e => {
@@ -711,7 +747,7 @@
     const startNr = f.augen ? Object.keys(EYE).length : 0;
     function body() {
       return `<div class="wrap sec">
-          <div class="grid2">
+          <div class="grid2 kurz">
             <div class="field"><label for="t-datum">Datum</label><input id="t-datum" type="date" max="${today()}" value="${esc(d.datum)}" ${sperre ? 'disabled' : ''}></div>
             <div class="field"><label for="t-nr">Behandlung Nr.</label><input id="t-nr" inputmode="numeric" value="${esc(d.nr)}"></div>
             <div class="field"><label for="d-dauer">Dauer in Minuten</label><input id="d-dauer" data-dk="dauer" inputmode="numeric" placeholder="${prev && prev.daten && prev.daten.dauer ? 'zuletzt: ' + esc(prev.daten.dauer) : 'z. B. 60'}" value="${esc(d.daten.dauer || '')}"></div>
@@ -854,6 +890,7 @@
           if ((d.check.includes('Fragebogen unterschrieben') || d.check.includes('Einwilligung unterschrieben')) && !c.fragebogen) c.fragebogen = d.datum;
           try { await Store.save(c); }
           catch (err) { Object.assign(c, before); throw err; }
+          if (isNew) akteTab = 'heute';
           close(); render(); toast('Bogen gespeichert');
         }).catch(() => {});
       };
@@ -964,7 +1001,8 @@
 
   // Modul „Kundenkartei“ anmelden. Andere Bereiche (z. B. die Übersicht) können darüber Kundinnen öffnen.
   window.FCC = window.FCC || {};
-  FCC.openCustomer = id => { FCC.show('kartei'); return openCustomer(id); };
+  // Von außen geöffnet (Suche, Kalender, Übersicht): immer beim Reiter „Heute“ beginnen
+  FCC.openCustomer = id => { akteTab = 'heute'; FCC.show('kartei'); return openCustomer(id); };
   // Nach Änderungen in der Liste „Behandlungen“: die offene Akte neu lesen, sonst würde sie beim nächsten Speichern den alten Stand zurückschreiben
   FCC.akteNeuLesen = async ids => { if (activeId && ids.includes(activeId)) await openCustomer(activeId); };
   // Offene Akte nach einer Massenänderung neu lesen, ohne die Ansicht zu wechseln
@@ -988,10 +1026,10 @@
   function renderSchnellFilter(all, SF) {
     let el = document.getElementById('schnellFilter');
     if (!el) { el = document.createElement('div'); el.id = 'schnellFilter'; el.className = 'chips sf-chips'; $('#search').after(el); }
-    const L = [['alle', 'Alle'], ['offen', 'Einwilligung offen'], ['web', 'Darf gepostet werden'], ['mail', 'Mail-Erinnerung erlaubt'], ['news', 'Angebote erlaubt']];
+    const L = [['alle', 'Alle Kundinnen'], ['offen', 'Einwilligung offen'], ['web', 'Darf gepostet werden'], ['mail', 'Mail-Erinnerung erlaubt'], ['news', 'Angebote erlaubt']];
     el.hidden = showArchiv;
-    el.innerHTML = L.map(([k, l]) => { const n = all.filter(SF[k]).length; return `<button type="button" class="chip ${schnellFilter === k ? 'on' : ''}" data-sf="${k}" aria-pressed="${schnellFilter === k}">${esc(l)}${k === 'alle' ? '' : ' · ' + n}</button>`; }).join('');
-    el.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { schnellFilter = b.dataset.sf; renderList(); });
+    el.innerHTML = `<select class="re-select" aria-label="Filter">${L.map(([k, l]) => `<option value="${k}" ${schnellFilter === k ? 'selected' : ''}>${esc(l)}${k === 'alle' ? '' : ' (' + all.filter(SF[k]).length + ')'}</option>`).join('')}</select>`;
+    el.querySelector('select').onchange = e => { schnellFilter = e.target.value; renderList(); };
   }
 
   function renderFilterChip(n) {

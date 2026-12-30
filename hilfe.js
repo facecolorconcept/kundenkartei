@@ -31,7 +31,7 @@
       'Die Übersicht ist deine Startseite. <b>Alles darauf lässt sich antippen.</b>',
       '<b>Schnellstart</b> ganz oben: <b>Neue Kundin</b>, <b>Behandlung dokumentieren</b> (Kundin wählen, die Akte öffnet sich bei „Termin heute“) und <b>Vorher-Foto</b> (Kundin wählen, Kamera geht auf, das Foto landet in ihrer Akte) und <b>Dokument ablegen</b> (Papier fotografieren, die Kartei schlägt Kundin, Art und Datum vor).',
       '<b>Nachbehandlungen in 30 Tagen</b>: Kundinnen, bei denen eine PMU-Nachbehandlung oder ein Lifting bald fällig oder schon fällig ist.',
-      '<b>Kennzahlen oben</b>: Ein Tipp auf die Zahl zeigt genau diese Kundinnen in der Kartei.',
+      '<b>Zahlen</b> ganz unten aufklappen: Kundinnen, Behandlungen, Zufriedenheit und zuletzt behandelt. Ein Tipp auf die Zahl zeigt genau diese Kundinnen in der Kartei.',
       '<b>Aufgaben</b>: alles, was du dir vorgenommen hast, sortiert nach überfällig, heute, morgen und später.',
       '<b>Jetzt dran</b>: Dinge, die die Kartei selbst erkennt, zum Beispiel fällige Nachbehandlungen. Hat die Kundin Erinnerungen per E-Mail erlaubt, steht daneben <b>Mail</b>. Oben fasst <b>Erinnerungen per Mail</b> alle zusammen: Text prüfen, Häkchen setzen, senden.',
       '<b>Sicherung</b>: Ist die letzte Sicherung älter als 30 Tage, erinnert dich die Kartei hier daran.',
@@ -54,6 +54,14 @@
       '<b>Merken</b>: macht aus dem Punkt eine Aufgabe mit Datum und Erinnerung. Solange die Aufgabe offen ist, steht der Punkt nicht doppelt hier.',
       'Fällige Nachbehandlungen verschwinden von selbst, sobald du die Behandlung im Bogen einträgst.'
     ] },
+    { id: 'akte', t: 'So ist die Akte aufgebaut', k: 'Fünf Reiter statt einer langen Seite', s: [
+      'Oben stehen Name, <b>Anrufen</b>, <b>WhatsApp</b> und <b>Mail</b>, darunter Allergien, Blutverdünner und Fragebogen. Orange heißt: bitte ansehen.',
+      '<b>Heute</b>: alles für den Termin. Formulare, Bogen, danach Rechnung, Pflegehinweise und Folgetermin.',
+      '<b>Verlauf</b>: frühere Behandlungen und deine Notizen. Zeile antippen öffnet den Bogen.',
+      '<b>Fotos</b>: Vorher, Nachher und die Beratung für Brauen und Lippen.',
+      '<b>Ablage</b>: Rechnungen und Dokumente.',
+      '<b>Extras</b>: Treuekarte, Gutschein, Google-Bewertung, Datenauskunft und Archiv.'
+    ], tipp: 'Am iPhone stehen unten die Bereiche für jeden Tag. Marketing, Belege, Bericht, Hilfe und Administration findest du unter <b>Mehr</b>.' },
     { id: 'kundin', t: 'Kundin anlegen und finden', k: 'Neue Kundin, Suche, Tabelle', s: [
       'Tippe auf <b>+ Neue Kundin</b>. Pflicht sind nur Vor- und Nachname.',
       'Beim Speichern trägt die Kartei die Kundin auch in <b>Google Kontakte</b> ein (Label „Facecolorconcept“). Gesundheitsdaten landen dort nie.',
@@ -98,7 +106,7 @@
       'Braucht das Formular auch deine Unterschrift, bittet die Kartei die Kundin, dir das iPad zu geben. Dann unterschreibst du.',
       'Zum Schluss steht da „Danke“. Halte den Knopf unten <b>gedrückt</b>, um zur Akte zurückzukehren. So kann die Kundin nicht versehentlich in deiner Kartei landen.',
       'Beim <b>PMU</b> gibt es drei Unterschriften zu verschiedenen Zeitpunkten: <b>Einverständnis</b> vorher, <b>Freigabe der Vorzeichnung</b> vor dem Pigmentieren und <b>Abnahme</b> danach. Die Karte zeigt dir jeweils den nächsten Schritt.',
-      'Alle unterschriebenen Formulare stehen in der Akte unten bei <b>Dokumente</b>. <b>Ansehen</b> zeigt Antworten und Unterschriften, <b>PDF</b> lädt den Nachweis mit deinem Logo herunter. Eine Kopie liegt automatisch in Drive im Ordner der Kundin.',
+      'Alle unterschriebenen Formulare stehen in der Akte unter <b>Ablage</b>. <b>Ansehen</b> zeigt Antworten und Unterschriften, <b>PDF</b> lädt den Nachweis mit deinem Logo herunter. Eine Kopie liegt automatisch in Drive im Ordner der Kundin.',
       'Wünscht die Kundin das Formular per E-Mail: bei Dokumente neben dem Formular auf <b>Mail</b> tippen. Adresse und Text sind vorbereitet, das PDF hängt an. Haken setzen, dass die Kundin es wünscht, dann <b>Senden</b>. Die Mail geht von info@facecolorconcept.de raus und liegt danach in Gmail unter „Gesendet“. In der Akte steht „per Mail gesendet am …“.',
       'Beim <b>allerersten Versand</b> fragt Google einmal, ob die Kartei E-Mails in deinem Namen senden darf. Häkchen setzen und bestätigen. Das passiert nur einmal.',
       'Im <b>Behandlungsbogen</b> steht oben, ob alles unterschrieben ist. Was die Kundin heute unterschrieben hat, ist in der Checkliste schon abgehakt.'
@@ -152,11 +160,11 @@
       '<b>Ansicht für Kundin</b> zeigt nur das Foto groß. <b>Vorher</b> gedrückt halten zeigt das Foto ohne Simulation. <b>Nah</b> zoomt auf Brauen oder Lippen, <b>Gesicht</b> zeigt alles.'
     ], tipp: 'Die Simulation ist eine Hilfe für das Gespräch, keine Vorzeichnung. Foto und Erkennung bleiben auf dem Gerät, erst beim Speichern kommt das Bild in deinen Drive-Ordner.' },
     { id: 'einwilligung', t: 'Einwilligungen und E-Mail-Service', k: 'Was die Kundin erlaubt hat, auf einen Blick', s: [
-      'In jeder Akte steht unter den Stammdaten die Zeile <b>Einwilligungen</b>: Daten, Behandlung, Fotos Akte, Veröffentlichung und Mail-Erinnerung. <b>Grün</b> = erteilt, <b>rot</b> = abgelehnt oder widerrufen, <b>orange</b> = noch keine Angabe.',
+      'In jeder Akte klappst du oben <b>Kontaktdaten und Einwilligungen</b> auf. Dort steht: Daten, Behandlung, Fotos Akte, Veröffentlichung und Mail-Erinnerung. <b>Grün</b> = erteilt, <b>rot</b> = abgelehnt oder widerrufen, <b>orange</b> = noch keine Angabe.',
       'Die Kartei liest das aus den unterschriebenen Formularen. Ein Tipp auf eine Einwilligung zeigt, aus welchem Formular sie stammt und von wann.',
       '<b>Widerruf</b>: Zieht eine Kundin ihr Okay für Veröffentlichung oder Erinnerungen zurück, tippst du auf die Einwilligung und dann auf <b>Widerruf eintragen</b>. Ab dann gilt nein.',
       '<b>E-Mail-Service</b>: Bei „Mail-Erinnerung“ ohne Angabe gibt es den Knopf <b>Einwilligung einholen</b>. Die Kundin füllt das kurze Formular am iPad aus und unterschreibt.',
-      'In der Kundenliste helfen die Knöpfe über der Liste: <b>Einwilligung offen</b>, <b>Darf gepostet werden</b> und <b>Mail-Erinnerung erlaubt</b>. Vor jedem Instagram-Post ein Blick auf „Darf gepostet werden“.',
+      'In der Kundenliste hilft die Auswahl unter dem Suchfeld: <b>Einwilligung offen</b>, <b>Darf gepostet werden</b> und <b>Mail-Erinnerung erlaubt</b>. Vor jedem Instagram-Post ein Blick auf „Darf gepostet werden“.',
       '<b>Pflegehinweise</b> gehören zur Behandlung und gehen an jede Kundin mit E-Mail-Adresse. <b>Erinnerungen</b> gehen nur an Kundinnen mit Einwilligung. Unter jeder Erinnerung steht, wie sie sich abmelden.'
     ], tipp: 'Antwortet eine Kundin mit „Abmelden“: Akte öffnen, auf Mail-Erinnerung tippen, Widerruf eintragen.' },
     { id: 'aufgaben', t: 'Aufgaben und Erinnerungen', k: 'Nichts mehr vergessen', s: [
@@ -173,7 +181,7 @@
       '<b>Aktionen planen</b>: Im <b>Jahresplan</b> stehen gestrichelt Vorschläge wie Valentinstag, Muttertag oder Weihnachtsgutscheine. Ein Tipp legt die Aktion mit Text, Zeitraum und Aufgaben an.',
       'In der Aktion schreibst du in ein bis drei Sätzen, was du sagen willst, und wählst bei <b>Wo?</b> die Kanäle. <b>Texte aus deinem Satz vorschlagen</b> macht daraus fertige Texte für Instagram, Google, WhatsApp-Status, Facebook, Website und Flyer. <b>Kopieren</b> und dort einfügen.',
       '<b>Aufgaben</b>: <b>Aufgaben vorschlagen</b> plant die Schritte mit Datum. <b>In Google Aufgaben übernehmen</b> legt sie zusätzlich bei deinen Aufgaben ab, mit Erinnerung.',
-      '<b>Massenaktion</b>: Wähle bei <b>Wo?</b> „Kundinnen direkt“ und filtere die Kundinnen (Behandlung, zuletzt da, gefunden über). Oder starte in der <b>Kundenkartei</b> mit <b>Aktion für diese … Kundinnen starten</b>: Das nimmt genau die Liste, die du gerade siehst, auch gefiltert oder gesucht.',
+      '<b>Massenaktion</b>: Wähle bei <b>Wo?</b> „Kundinnen direkt“ und filtere die Kundinnen (Behandlung, zuletzt da, gefunden über). Oder filtere oder suche in der <b>Kundenkartei</b>: Dann erscheint <b>Aktion für diese … Kundinnen starten</b> und nimmt genau die Liste, die du siehst.',
       '<b>Versand</b>: Mails gehen einzeln von info@ raus, mit Abmelde-Hinweis. <b>Alle Mails senden</b> erledigt alle auf einmal. WhatsApp öffnet den Chat mit fertigem Text, abschicken tust du selbst. Kundinnen ohne Einwilligung sprichst du persönlich an und tippst auf <b>Angesprochen</b>.',
       '<b>Gutscheine</b>: <b>+ Gutschein</b>, Betrag oder Behandlung wählen, für wen und von wem. Danach <b>PDF</b> zum Ausdrucken oder Weiterleiten und <b>Rechnung schreiben</b> an die Käuferin.',
       'Gutschein einlösen: In der Rechnung unter „Datum und Bezahlung“ die Nummer bei <b>Gutschein einlösen</b> eintragen. Die Kartei zieht den Betrag ab und bucht ihn vom Gutschein.',
@@ -183,7 +191,7 @@
       '<b>Freundinnen-Karten</b> und <b>Partnerinnen</b>: Karte für eine zufriedene Kundin als PDF, die Kartei merkt sich, wer wen gebracht hat. Partnerinnen vor Ort pflegst du einmal im Monat.',
       '<b>Treuekarte</b>: Stempel pro bezahltem Besuch, nach 6 Besuchen ist ein Brow Lift geschenkt. Alles dazu im Kapitel Treuekarte.',
       '<b>Teleprompter</b>: Text schreiben, Kamera starten und beim Filmen ablesen. Alles dazu im Kapitel Teleprompter.',
-      'In jeder <b>Akte</b> gibt es die Karte <b>Marketing</b>: Aktion für diese Kundin, Treuekarte, Gutschein, Freundinnen-Karte und <b>+ Brauen-Folge</b>.'
+      'In jeder <b>Akte</b> steht unter <b>Extras</b> die Karte <b>Marketing</b>: Aktion für diese Kundin, Treuekarte, Gutschein, Freundinnen-Karte und <b>+ Brauen-Folge</b>.'
     ], faq: [
       ['Wann darf ich Kundinnen Angebote schicken?', 'Nur mit der Einwilligung „Angebote“. Du holst sie in der Akte bei den Einwilligungen: Chip „Angebote“ antippen, „Einwilligung einholen“, die Kundin unterschreibt am iPad. Die Einwilligung „Mail-Erinnerung“ gilt nur für Erinnerungen an Nachbehandlungen.'],
       ['Darf ich für eine Google-Bewertung einen Rabatt geben?', 'Nein. Bitten ist erlaubt, belohnen nicht. Die Freundinnen-Karte ist deshalb kein Dank für Bewertungen.'],
@@ -230,7 +238,7 @@
     ], tipp: 'Nicht Wort für Wort ablesen. Schreib kurze Sätze und schau zwischendurch direkt in die Kamera.' },
     { id: 'brows', t: 'Marketing: Brauen-Reihe', k: 'Im Bereich Marketing: deine Reihe „If I could do your Brows“ Schritt für Schritt', s: [
       'Darum geht es: Eine Interessentin schickt dir ein Foto ihrer Brauen. Du zeigst ihr am Bild, wie du sie machen würdest, und veröffentlichst das mit ihrer Erlaubnis auf Instagram.',
-      'Leg die Interessentin als Kundin an (Name reicht) und tippe ganz unten in der Akte auf <b>+ Brauen-Folge</b>.',
+      'Leg die Interessentin als Kundin an (Name reicht) und tippe in der Akte unter <b>Extras</b> auf <b>+ Brauen-Folge</b>.',
       '<b>Einwilligung</b>: „Anfrage kopieren“ und als Instagram-Nachricht schicken. Nach dem Ja: Datum eintragen, „volljährig“ antippen, Bildschirmfoto der Antwort hochladen.',
       '<b>Foto und Analyse</b>: Foto hochladen, mit dem Finger in den Kreis schieben, mit zwei Fingern zoomen. „Linien zeichnen“ und „Nummern setzen“, darunter die drei Punkte.',
       '<b>Vorschlag</b>: Behandlung antippen, Begründung schreiben.',
@@ -239,7 +247,7 @@
       'Hat die Kundin Ja gesagt, trag das <b>Freigabe-Datum</b> ein. Erst dann gibt es die <b>6 Bilder für Instagram</b> und die Bildunterschrift.'
     ], tipp: 'Zieht eine Kundin ihr Okay zurück: „Einwilligung zurückgezogen“ tippen, Beitrag auf Instagram löschen, dann „Beitrag gelöscht, Fotos entfernen“.' },
     { id: 'bericht', t: 'Bericht und Nachweis', k: 'Auswertung als PDF, z. B. für die Förderung', s: [
-      'Tippe auf <b>Bericht</b> (am iPhone unten, am Notebook in der Leiste links).',
+      'Tippe auf <b>Bericht</b> (am iPhone unten unter „Mehr“, am Notebook in der Leiste links).',
       'Wähle den <b>Zeitraum</b>, zum Beispiel „Dieses Quartal“ oder „Eigener Zeitraum“ mit Von und Bis.',
       'Unter <b>Leistungen</b> kannst du auf PMU, Lash Lift, Brow Lift oder Waxing eingrenzen. „Alle“ nimmt alles.',
       'Unter <b>Namen im Bericht</b> wählst du „Abgekürzt“ (Sophia B.) oder „Vollständig“. Für Ämter und Förderstellen reicht meist abgekürzt.',
@@ -256,8 +264,8 @@
       '<b>Ergebnis nach Einstellung</b>: zeigt, bei welcher Einwirkzeit ein Lifting zu stark oder zu schwach wurde und bei welchem Hautbild das Pigment gut hält. Ein Tipp auf eine Zeile zeigt die Behandlungen dahinter.',
       '<b>Dauer</b>: Trag im Bogen oben die Minuten ein, dann siehst du, wie du schneller wirst.',
       '<b>Abgeheilt</b>: Im PMU-Bogen gibt es den Abschnitt „Abgeheilt (nach etwa 4 Wochen)“ und ein Foto „Abgeheilt“. Öffne bei der Nachbehandlung den Bogen vom Ersttermin und trag ein, wie gut das Pigment gehalten hat.',
-      '<b>Woher kommen die Kundinnen?</b> Tippe beim Anlegen oder unter „Daten ändern“ an, wie sie dich gefunden hat. Mehrere Angaben sind möglich.',
-      '<b>Google-Bewertung</b>: In der Akte oben tippst du „gebeten“ und später „erhalten“ an. Die Auswertung zeigt dir zufriedene Kundinnen, die du noch nicht gefragt hast.'
+      '<b>Woher kommen die Kundinnen?</b> Tippe beim Anlegen unter „Weitere Angaben“ oder in der Akte unter „Ändern“ an, wie sie dich gefunden hat. Mehrere Angaben sind möglich.',
+      '<b>Google-Bewertung</b>: In der Akte unter <b>Extras</b> tippst du „Darum gebeten“ und später „Erhalten“ an. Die Auswertung zeigt dir zufriedene Kundinnen, die du noch nicht gefragt hast.'
     ], tipp: 'Bei wenigen Behandlungen zeigen die Zahlen nur eine Richtung. Die Auswertung ist nur für dich und steht in keinem PDF.' },
     { id: 'umsatz', t: 'Umsatz', k: 'Was deine Behandlungen einbringen', s: [
       'Tippe auf <b>Bericht</b> und oben auf <b>Umsatz</b>.',
@@ -267,7 +275,7 @@
       'Offene <b>Anzahlungen</b> aus dem Kalender stehen oben als Hinweis. <b>TFP-Behandlungen</b> zählen nicht im Umsatz und stehen in einer eigenen Zeile.'
     ], tipp: 'Die Übersicht rechnet mit den Preisen aus den Bögen. Was wirklich bezahlt wurde, steht im Bereich Rechnungen unter „Für die Steuer“.' },
     { id: 'rechnungen', t: 'Rechnungen', k: 'Schreiben, senden, Zahlung abhaken', s: [
-      '<b>Am schnellsten aus der Akte</b>: Nach dem Speichern des Bogens steht in der Akte unter <b>Rechnungen</b> „hat noch keine Rechnung“. Ein Tipp auf <b>Rechnung schreiben</b>, und Kundin, Leistung, Datum und Preis aus dem Bogen sind schon drin.',
+      '<b>Am schnellsten aus der Akte</b>: Nach dem Speichern des Bogens steht in der Akte oben <b>Nach der Behandlung</b>. Ein Tipp auf <b>Schreiben</b>, und Kundin, Leistung, Datum und Preis aus dem Bogen sind schon drin.',
       'Ohne Akte: Bereich <b>Rechnungen</b>, Kachel <b>Neue Rechnung</b>, Namen eintippen und die Kundin antippen.',
       '<b>Leistung</b>: Oben die Gruppe wählen (PMU, Brauen & Wimpern, Waxing) und die Kachel antippen. Zweimal tippen heißt Menge 2. Preis und Text kannst du in der Zeile ändern, zum Beispiel für das Model-Special.',
       '<b>Schon bezahlt?</b> Hat die Kundin mit Karte über SumUp gezahlt, bleibt „Ja, mit Karte (SumUp)“ markiert. Hat sie bar gezahlt, tippst du <b>„Ja, bar erhalten“</b>. Zahlt sie später per Überweisung, tippst du „Nein, noch offen“: Dann stehen deine Bankdaten auf dem PDF.',
@@ -277,8 +285,8 @@
       '<b>Per Mail</b>: Gleich danach fragt die Kartei, ob die Rechnung an die Kundin gehen soll. Text prüfen, <b>Senden</b>. Absender ist info@facecolorconcept.de.',
       '<b>Geld später bekommen</b>: Rechnung antippen, unter „Zahlung eingegangen?“ das Datum wählen und <b>Überweisung</b>, <b>Bar</b> oder <b>Karte</b> antippen.',
       '<b>SumUp abgleichen</b> (einmal im Monat): In SumUp die Transaktionen als CSV herunterladen, hier auswählen, <b>Alle abhaken</b>. Zahlungen ohne Rechnung stehen darunter, mit einem Tipp schreibst du die fehlende Rechnung.',
-      '<b>Fehler auf der Rechnung</b>: Kachel <b>Stornierung</b>, Rechnung antippen, Grund wählen, <b>Jetzt stornieren</b> (zweimal tippen). Den Knopf findest du auch in jeder abgeschlossenen Rechnung. Die Kartei schreibt eine Stornorechnung mit eigener Nummer, die alte Rechnung bleibt gespeichert.',
-      '<b>Für die Steuer</b>: Liste aller Rechnungen mit Betrag, Zahltag und Zahlart. Die fertige Rechnung mit deinen Ausgaben findest du unter <b>Belege</b>, Kachel <b>Jahresabschluss</b>.',
+      '<b>Fehler auf der Rechnung</b>: Unter den Kacheln aufklappen, <b>Stornierung</b>, Rechnung antippen, Grund wählen, <b>Jetzt stornieren</b> (zweimal tippen). Den Knopf findest du auch in jeder abgeschlossenen Rechnung. Die Kartei schreibt eine Stornorechnung mit eigener Nummer, die alte Rechnung bleibt gespeichert.',
+      '<b>Für die Steuer</b>: Liste aller Rechnungen mit Betrag, Zahltag und Zahlart. Die fertige Rechnung mit deinen Ausgaben findest du unter <b>Belege</b>, unter den Kacheln aufklappen, <b>Jahresabschluss</b>.',
       '<b>Erst mal ausprobieren?</b> In der <b>Administration</b> die Kachel <b>Testmodus</b> antippen und einschalten. Dann bekommen Rechnungen TEST-Nummern und lassen sich danach alle löschen.'
     ], faq: [
       ['Was muss einmal eingerichtet werden?', 'Unter Einstellungen deine Steuernummer und deine Bankverbindung. Ab 250 € muss die Steuernummer auf der Rechnung stehen, ebenso die Anschrift der Kundin. Die Kartei lässt dich vorher nicht abschließen.'],
@@ -317,7 +325,7 @@
       ['Warum ist der SumUp-Betrag auf dem Konto kleiner?', 'SumUp zieht die Gebühr ab. Eingenommen hast du trotzdem den vollen Betrag, die Gebühr ist eine Ausgabe. Lade deshalb jeden Monat die Gebührenabrechnung hoch.']
     ], tipp: 'Am wenigsten Arbeit macht es, wenn du jeden Beleg sofort fotografierst.' },
     { id: 'jahresabschluss', t: 'Jahresabschluss', k: 'Einnahmenüberschussrechnung auf Knopfdruck', s: [
-      'Bereich <b>Belege</b>, Kachel <b>Jahresabschluss</b>, oben das Jahr wählen.',
+      'Bereich <b>Belege</b>, unter den Kacheln aufklappen, <b>Jahresabschluss</b>, oben das Jahr wählen.',
       'Du siehst Einnahmen, Ausgaben und Gewinn. Die Einnahmen kommen von selbst aus deinen bezahlten <b>Rechnungen</b>.',
       '<b>Vorher noch</b> zeigt, was fehlt. Einfach von oben nach unten antippen.',
       'Zeile antippen: Darunter stehen alle Belege, die dazugehören.',
@@ -337,7 +345,7 @@
       ['Ich habe nach dem Abschluss noch einen Beleg gefunden.', 'Normal eintragen. Im Jahresabschluss steht dann, dass sich etwas geändert hat. Einmal neu erstellen.']
     ], tipp: 'Lass den ersten Jahresabschluss einmal von einer Steuerberatung ansehen. Danach weißt du, dass alles richtig eingeordnet ist.' },
     { id: 'admin', t: 'Administration', k: 'Material, Mail-Texte, Sicherung, Testmodus', s: [
-      'Tippe auf <b>Administration</b> (am iPhone unten ganz rechts, dort steht „Admin“, am Notebook in der Leiste links). Vier Kacheln: <b>Sicherung</b>, <b>Material</b>, <b>Mail-Texte</b> und <b>Testmodus</b>.',
+      'Tippe auf <b>Administration</b> (am iPhone unten unter „Mehr“, am Notebook in der Leiste links). Vier Kacheln: <b>Sicherung</b>, <b>Material</b>, <b>Mail-Texte</b> und <b>Testmodus</b>.',
       '<b>Material</b>: Oben zwischen Pigmente, Geräte und Nadeln & Module wechseln. <b>+ Pigment</b> öffnet das Formular: Name, Marke, Farbe, Bereich, Charge und Haltbar bis. Pro Flasche mit eigener Charge ein Eintrag.',
       'Der <b>Stern</b> macht einen Eintrag zum Favoriten, er steht dann im Bogen vorne. Überschriften antippen sortiert, das Suchfeld filtert.',
       '<b>Aufgebraucht</b>: Eintrag ändern, dann <b>Aufgebraucht / nicht mehr nutzen</b>. Er verschwindet aus dem Bogen, bleibt aber für die Rückverfolgung gespeichert. Mehrere auf einmal: links ankreuzen, dann <b>Ändern</b>.',
@@ -355,7 +363,7 @@
       'Mach das <b>einmal im Monat</b>. Die Übersicht erinnert dich, wenn die letzte Sicherung älter als 30 Tage ist.'
     ], tipp: 'Verschlüsselt mit AES-256. Wer die Datei findet, kann ohne Passwort nichts lesen. Das Passwort speichert die Kartei nirgends.' },
     { id: 'archiv', t: 'Archivieren statt Löschen', k: 'Nichts geht verloren', s: [
-      'In der Akte ganz unten bei Dokumente auf <b>Akte archivieren</b>, dann noch einmal bestätigen.',
+      'In der Akte unter <b>Extras</b> auf <b>Akte archivieren</b>, dann noch einmal bestätigen.',
       'Die Akte bleibt vollständig erhalten, taucht aber nicht mehr in Übersicht, Liste und Tabelle auf.',
       'Unter der Kundenliste: <b>Archiv anzeigen</b>. Dort öffnest du die Akte und tippst auf <b>Wiederherstellen</b>.',
       'Die globale Suche findet auch archivierte Kundinnen.'
@@ -366,7 +374,7 @@
       'In Google Kontakte, Aufgaben und Kalender landen nur Name, Telefon, E-Mail und Titel, <b>nie Gesundheitsdaten</b>. Schreib auch in Aufgaben-Notizen keine Gesundheitsdaten.',
       'Schütz dein iPhone mit <b>Code und Face ID</b> und dein Google-Konto mit <b>Bestätigung in zwei Schritten</b>.',
       'Melde dich an fremden Geräten immer <b>ab</b>.',
-      'Verlangt eine Kundin <b>Auskunft über ihre Daten</b>: Akte öffnen, ganz unten bei Dokumente auf <b>Datenauskunft (PDF)</b> tippen. Das PDF enthält alles, was über sie gespeichert ist, und ihre Rechte. Gib es nur ihr persönlich, zum Beispiel per E-Mail an ihre eigene Adresse.',
+      'Verlangt eine Kundin <b>Auskunft über ihre Daten</b>: Akte öffnen, unter <b>Extras</b> auf <b>Datenauskunft (PDF)</b> tippen. Das PDF enthält alles, was über sie gespeichert ist, und ihre Rechte. Gib es nur ihr persönlich, zum Beispiel per E-Mail an ihre eigene Adresse.',
       'Allergien und Kontraindikationen sind Gesundheitsdaten. Mit <b>Google Workspace</b> bekommst du einen Vertrag zur Auftragsverarbeitung mit Google, mit einem privaten Gmail-Konto nicht.',
       'Die <b>automatische Erkennung</b> in der Beratung läuft nur auf deinem Gerät. Die Dateien dafür liegen im eigenen Projekt, kein Foto geht an Google oder andere.',
       'Mach regelmäßig eine <b>verschlüsselte Sicherung</b> auf deinen Rechner (siehe „Sicherung auf dem Rechner“).'

@@ -497,15 +497,16 @@
       // Vorschläge aus den Bögen der gewählten Kundin
       const e = r.kid && Store.list(true).find(x => x.id === r.kid);
       const vorschl = e ? (e.b || []).filter(b => !b.tfp && !hatRechnung(e.id, b.id) && !r.pos.length && b.d >= (D.einst.seit || plusTage(heute(), -60))).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 3) : [];
+      if (sum > 250 && k.name && !(k.strasse && k.plz && k.ort) && !r._auf) { r._auf = 1; FCC.faltAuf('re-anschrift'); }
       s.$('#reInhalt').innerHTML = `${testAn() ? '<div class="wrap"><div class="banner re-test" style="margin-top:12px"><span><b>Testmodus:</b> Diese Rechnung bekommt eine TEST-Nummer, zählt nirgends und lässt sich später löschen.</span></div></div>' : ''}
         <div class="wrap sec"><h3><span class="n">1</span>Kundin</h3>
           ${k.name ? `<div class="re-kunde"><div><b>${esc(k.name)}</b><span class="cmeta">${esc([k.strasse, [k.plz, k.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ') || 'Anschrift fehlt noch')}</span></div><button class="btn ghost small" id="reKw">Andere Kundin</button></div>
-            <div class="grid2">
+            ${FCC.falt({ k: 're-anschrift', t: k.strasse ? 'Anschrift und E-Mail' : 'Anschrift ergänzen', u: sum > 250 ? 'Pflicht ab 250 €' : 'freiwillig bis 250 €', auf: false }, `<div class="grid2 kurz">
               <div class="field full"><label for="reStr">Straße und Hausnummer${sum > 250 ? ' (Pflicht ab 250 €)' : ''}</label><input id="reStr" data-k="strasse" value="${esc(k.strasse)}" autocomplete="off"></div>
               <div class="field"><label for="rePlz">PLZ</label><input id="rePlz" data-k="plz" inputmode="numeric" value="${esc(k.plz)}"></div>
               <div class="field"><label for="reOrt">Ort</label><input id="reOrt" data-k="ort" value="${esc(k.ort)}"></div>
               <div class="field full"><label for="reMail">E-Mail (für den Versand)</label><input id="reMail" data-k="email" type="email" value="${esc(k.email)}"></div>
-            </div>`
+            </div>`)}`
           : `<input class="search" id="reKs" type="search" placeholder="Name der Kundin" value="${esc(q)}" style="margin-top:10px" autocomplete="off">
             <div class="chips">${treffer.map(e => `<button type="button" class="chip add" data-kid="${esc(e.id)}">${esc(kname(e))}</button>`).join('')}${q.trim() && !treffer.length ? `<button type="button" class="chip" id="reOhne">„${esc(q.trim())}“ ohne Akte nehmen</button>` : ''}</div>
             ${!q.trim() ? '<p class="cmeta" style="margin:8px 0 0">Tipp: Aus der Akte heraus geht es schneller, dann ist die Kundin schon eingetragen.</p>' : ''}`}
@@ -928,14 +929,16 @@
     const ohne = D.einst.seit ? Store.list(false).flatMap(e => ohneRechnung(e).map(b => ({ e, b }))) : [];
     el.innerHTML = `
       <div class="hello"><div class="row" style="gap:8px"><h1>Rechnungen</h1><button class="qhelp" data-hilfe="rechnungen" aria-label="Hilfe zu Rechnungen" title="Hilfe">?</button></div>
-        <p>Schreiben, als PDF senden, Zahlung abhaken. Abgeschlossene Rechnungen bleiben unverändert gespeichert.</p></div>
-      <div class="re-aktionen re-fuenf">
+        </div>
+      <div class="re-aktionen re-zwei">
         <button class="re-gross" id="reNeu"><span>+</span><b>Neue Rechnung</b></button>
         <button class="re-gross ghost" id="reSu"><span>${ICON.karte}</span><b>SumUp abgleichen</b></button>
+      </div>
+      ${FCC.falt({ k: 're-mehr', t: 'Steuer, Stornierung, Einstellungen' }, `<div class="re-neben">
         <button class="re-gross ghost" id="reSteuer"><span>${ICON.ordner}</span><b>Für die Steuer</b></button>
         <button class="re-gross ghost" id="reStorno"><span>${ICON.storno}</span><b>Stornierung</b></button>
         <button class="re-gross ghost" id="reEin"><span>${ICON.zahnrad}</span><b>Einstellungen</b></button>
-      </div>
+      </div>`)}
       ${testAn() ? `<div class="banner re-test" style="margin-top:0"><span><b>Testmodus an.</b> Hier stehen nur Testrechnungen (${D.liste.length}). Sie zählen nirgends mit.</span><span class="row" style="gap:8px">${D.liste.length ? '<button class="btn ghost small" id="reTestLeer">Alle löschen</button>' : ''}<button class="btn small" id="reTestAus">Testmodus beenden</button></span></div>` : ''}
       ${einrichten ? `<div class="banner" style="margin-top:0"><span><b>Einmal einrichten:</b> ${[!D.einst.steuernr && 'Steuernummer', !D.einst.iban && 'Bankverbindung'].filter(Boolean).join(' und ')} fehlen noch. Ab 250 € ist die Steuernummer Pflicht.</span><button class="btn small" id="reEin2">Jetzt eintragen</button></div>` : ''}
       <div class="kpis">
@@ -985,6 +988,7 @@
   }
 
   // ---------- In der Akte ----------
+  const alleRe = {};
   FCC.rechnungKarte = async (c, el) => {
     if (!el) return;
     try { await FCC.rechnungenLaden(); } catch (e) { el.innerHTML = ''; return; }
@@ -995,11 +999,12 @@
     el.innerHTML = `<div class="panel card">
       <div class="row between"><h2>Rechnungen</h2><button class="btn small" id="akReNeu">+ Rechnung</button></div>
       ${ohne.filter(b => !(FCC.danachFuer && FCC.danachFuer(c) === b.id)).slice(0, 3).map(b => `<div class="banner"><span>${esc(b.a)} am ${fmt(b.d)} hat noch keine Rechnung.</span><button class="btn small" data-akb="${esc(b.id)}">Rechnung schreiben</button></div>`).join('')}
-      ${meine.length ? `<ul class="docs">${meine.map(r => `<li><span><b>${esc(r.nr || 'Entwurf')}</b> · ${esc(eur(r.nr ? r.summe : summe(r.pos)))}<br><span class="cmeta">${fmt(rDatum(r))} · ${esc((r.pos || []).map(p => p.text).join(', '))}</span></span><span class="row" style="gap:8px;flex-wrap:nowrap">${pill(r)}<button class="btn ghost small" data-akr="${esc(r.id)}">${r.nr ? 'Ansehen' : 'Weiter'}</button></span></li>`).join('')}</ul>`
+      ${meine.length ? `<ul class="docs">${meine.map((r, i) => `<li class="eng" ${i > 2 && !alleRe[c.id] ? 'hidden' : ''}><button type="button" class="zeile" data-akr="${esc(r.id)}" title="${r.nr ? 'Ansehen' : 'Weiter schreiben'}"><b>${esc(r.nr || 'Entwurf')}</b> · ${esc(eur(r.nr ? r.summe : summe(r.pos)))}<br><span class="cmeta">${fmt(rDatum(r))} · ${esc((r.pos || []).map(p => p.text).join(', '))}</span></button>${pill(r)}</li>`).join('')}</ul>${meine.length > 3 && !alleRe[c.id] ? `<button type="button" class="btn ghost small" id="akReAlle">Alle ${meine.length} zeigen</button>` : ''}`
         : (ohne.length ? '' : '<p class="cmeta" style="margin:10px 0 0">Noch keine Rechnung in der Kartei.</p>')}
       ${(e ? e.b || [] : []).filter(b => b.tfp).map(b => `<p class="cmeta" style="margin:10px 0 0">${esc(b.a)} am ${fmt(b.d)}: TFP, keine Rechnung nötig.</p>`).join('')}
       ${extern.map(b => `<p class="cmeta" style="margin:10px 0 0">${esc(b.a)} am ${fmt(b.d)}: keine Rechnung nötig${b.x.nr ? ' (' + esc(b.x.nr) + ')' : ''}. <button class="re-link" data-akz="${esc(b.id)}">Rückgängig</button></p>`).join('')}
     </div>`;
+    const am = el.querySelector('#akReAlle'); if (am) am.onclick = () => { alleRe[c.id] = 1; el.querySelectorAll('li[hidden]').forEach(x => { x.hidden = false; }); am.remove(); };
     el.querySelector('#akReNeu').onclick = () => bearbeiten({ kid: c.id });
     el.querySelectorAll('[data-akb]').forEach(b => b.onclick = () => ausBehandlung(c.id, b.dataset.akb));
     el.querySelectorAll('[data-akz]').forEach(b => b.onclick = async () => { b.disabled = true; try { await externZurueck(c.id, b.dataset.akz); } catch (err) { toast(err.message, true); b.disabled = false; } });

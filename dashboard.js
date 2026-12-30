@@ -105,7 +105,7 @@
       return (e.erstellt || first || '').startsWith(thisMonth);
     }).length;
     const t = todos(list);
-    const tShown = showAll ? t : t.slice(0, 6);
+    const tShown = showAll ? t : t.slice(0, 3);
     const bald = akten.filter(e => faellig(e).length);
     // Erinnerungen, die per Mail gehen dürfen (Einwilligung, E-Mail-Adresse, nicht schon kürzlich gesendet)
     const perMail = t.filter(x => x.e && x.t && FCC.erinnerungMoeglich && FCC.erinnerungMoeglich(x.e, x.t) && x.e.email);
@@ -143,13 +143,6 @@
         <input type="file" id="schnellFoto" accept="image/*" capture="user" hidden>
       </div>
 
-      <div class="kpis k4">
-        <button class="panel kpi tap" data-f="alle"><b>${akten.length}</b><span>Kundinnen</span></button>
-        <button class="panel kpi tap" data-f="monat"><b>${monat}</b><span>Behandlungen im ${esc(monatsname)}</span></button>
-        <button class="panel kpi tap" data-f="neu"><b>${neu}</b><span>neue Kundinnen im ${esc(monatsname)}</span></button>
-        <button class="panel kpi tap" data-f="bald"><b>${bald.length}</b><span>Nachbehandlungen in 30 Tagen</span></button>
-      </div>
-
       <div class="dgrid">
         <div class="dcol">
         <div id="dashHeute"></div>
@@ -157,12 +150,19 @@
         <div class="panel card">
           <div class="row between"><div class="row" style="gap:6px"><button class="htap" data-f="todo"><h2>Jetzt dran ›</h2></button><button class="qhelp" data-hilfe="jetzt" aria-label="Hilfe zu Jetzt dran" title="Hilfe">?</button></div><span class="row" style="gap:8px">${perMail.length ? `<button class="btn ghost small" data-act="eri">Erinnerungen per Mail (${perMail.length})</button>` : ''}<span class="label">${t.length} ${t.length === 1 ? 'Punkt' : 'Punkte'}</span></span></div>
           ${t.length ? `<ul class="todo">${tShown.map((x, i) => x.modul ? `<li><span class="sev ${x.sev}" aria-hidden="true"></span><button class="who" data-modul="${i}"><b>${esc(x.titel)}</b><span class="cmeta">${esc(x.txt)}</span></button><button class="btn ghost small" data-modul="${i}">${esc(x.knopf)}</button></li>` : x.sicherung ? `<li><span class="sev ${x.sev}" aria-hidden="true"></span><button class="who" data-act="sich"><b>Sicherung</b><span class="cmeta">${esc(x.txt)}</span></button><button class="btn ghost small" data-act="sich">Jetzt sichern</button></li>` : `<li><span class="sev ${x.sev}" aria-hidden="true"></span>${x.brows ? `<button class="who" data-brows="${esc(x.e.id)}|${esc(x.brows)}"><b>${esc(name(x.e))}</b><span class="cmeta">${esc(x.txt)}</span></button>` : person(x.e, esc(x.txt))}${wa(x.e)}${perMail.includes(x) ? `<button class="btn ghost small" data-eri="${esc(x.e.id)}|${esc(x.t)}" title="Erinnerung per Mail an ${esc(x.e.email)}">Mail</button>` : ''}${x.t && !x.brows ? `<button class="btn ghost small" data-task="${esc(x.e.id)}" data-tk="${esc(x.t)}" data-tt="${esc(x.txt)}" title="Als Aufgabe mit Erinnerung merken">Merken</button>` : ''}${x.b && x.b.id ? `<button class="btn ghost small" data-done="${esc(x.e.id)}|${esc(x.b.id)}" title="Als erledigt markieren">Erledigt</button>` : ''}</li>`).join('')}</ul>
-            ${t.length > 6 ? `<button class="btn ghost small" data-act="mehr" style="margin-top:8px">${showAll ? 'Weniger anzeigen' : `Alle ${t.length} anzeigen`}</button>` : ''}`
-            : '<p class="cmeta" style="margin-top:10px">Alles erledigt. Hier erscheinen fällige Nachbehandlungen, Lash- und Brow-Lift-Erinnerungen, fehlende Fragebögen und neue Kontakte.</p>'}
+            ${t.length > 3 ? `<button class="btn ghost small" data-act="mehr" style="margin-top:8px">${showAll ? 'Weniger anzeigen' : `Alle ${t.length} anzeigen`}</button>` : ''}`
+            : '<p class="cmeta" style="margin-top:10px">Alles erledigt.</p>'}
         </div>
         </div>
         <div class="dcol">
-          <div class="panel card">
+          ${FCC.falt({ k: 'dash-zahlen', t: 'Zahlen', u: `${akten.length} Kundinnen · ${monat} ${monat === 1 ? 'Behandlung' : 'Behandlungen'} im ${monatsname}`, karte: 1, auf: window.innerWidth > 1100 }, `
+      <div class="kpis k4 schmal">
+        <button class="panel kpi tap" data-f="alle"><b>${akten.length}</b><span>Kundinnen</span></button>
+        <button class="panel kpi tap" data-f="monat"><b>${monat}</b><span>Behandlungen im ${esc(monatsname)}</span></button>
+        <button class="panel kpi tap" data-f="neu"><b>${neu}</b><span>neue Kundinnen im ${esc(monatsname)}</span></button>
+        <button class="panel kpi tap" data-f="bald"><b>${bald.length}</b><span>Nachbehandlungen in 30 Tagen</span></button>
+      </div>
+          <div class="dcol" style="margin-top:12px"><div class="panel card">
             <div class="row between"><button class="htap" data-f="zufr"><h2>Zufriedenheit ›</h2></button><span class="label">letzte 90 Tage</span></div>
             ${ztot ? `<div class="zbar" role="img" aria-label="${esc(ZL.map(([k, l]) => zc[k] + ' ' + l).join(', '))}">${ZL.filter(([k]) => zc[k]).map(([k, l]) => `<button class="zseg z-${k}" data-f="z:${k}" style="flex:${zc[k]}" title="${zc[k]} ${l}" aria-label="${zc[k]} ${l}"></button>`).join('')}</div>
               <div class="zleg">${ZL.map(([k, l]) => `<button class="zl" data-f="z:${k}"><i class="z-${k}"></i><b>${zc[k]}</b> ${l} · ${Math.round(zc[k] / ztot * 100)} %</button>`).join('')}</div>`
@@ -178,7 +178,7 @@
             <div class="bars" role="img" aria-label="${esc(months.map(m => m.l + ': ' + m.n).join(', '))}">
               ${months.map(m => `<button class="bar tap" data-f="m:${m.k}" aria-label="${esc(m.lang)}: ${m.n} Behandlungen"><em>${m.n}</em><i style="height:${Math.round(m.n / max * 100)}%"></i><span>${esc(m.l)}</span></button>`).join('')}
             </div>
-          </div>
+          </div></div>`)}
         </div>
       </div>`;
 
@@ -209,7 +209,7 @@
         const p = await Store.addPhoto(c, file, `${d}_Vorher_${n}.jpg`);
         c.fotos.push({ ...p, typ: 'Vorher', datum: d }); await Store.save(c);
         FCC.toast && FCC.toast('Vorher-Foto bei ' + name(e) + ' gespeichert');
-        FCC.openCustomer(e.id);
+        await FCC.openCustomer(e.id); if (FCC.akteTab) FCC.akteTab('fotos');
       } catch (err) { FCC.toast && FCC.toast(err.message, true); }
     };
     el.querySelectorAll('[data-modul]').forEach(b => { b.onclick = () => tShown[+b.dataset.modul].open(); });
@@ -273,6 +273,7 @@
     '.zl:hover{color:var(--rose-ink)}.zl b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}' +
     '.zl i{width:9px;height:9px;border-radius:50%;display:inline-block}' +
     '.todo li .btn.small{flex-shrink:0}' +
+    '.kpis.k4.schmal{grid-template-columns:repeat(2,minmax(0,1fr))!important}' +
     '.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:700px){.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
     '.schnell{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}' +
     '.schnell-k{display:flex;align-items:center;gap:12px;padding:14px 16px;font:inherit;color:var(--ink);cursor:pointer;text-align:left;min-height:64px;transition:transform .15s,border-color .15s}' +

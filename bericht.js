@@ -167,18 +167,17 @@
       ${FCC.lernenSchalter ? FCC.lernenSchalter() : ''}
       <div class="row between hello">
         <div><div class="row" style="gap:8px"><h1>Bericht</h1><button class="qhelp" data-hilfe="bericht" aria-label="Hilfe zum Bericht" title="Hilfe">?</button></div>
-        <p>Kundinnen und Behandlungen auswerten, zum Beispiel als Nachweis für die Förderung.</p></div>
+        </div>
         <button class="btn" id="b-pdf" ${!leer ? '' : 'disabled'}>PDF herunterladen</button>
       </div>
 
       <div class="panel card">
-        <span class="label">Zeitraum</span>
-        <div class="chips">${ZR.map(([k, t]) => chip('data-zr', k, st.zr === k, t)).join('')}</div>
+        <div class="field" style="max-width:320px"><label for="b-zr">Zeitraum</label><select id="b-zr">${ZR.map(([k, t]) => `<option value="${k}" ${st.zr === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
         ${st.zr === 'eigen' ? `<div class="row" style="margin-top:12px;gap:12px;flex-wrap:wrap">
           <div class="field"><label for="b-von">Von</label><input type="date" id="b-von" value="${esc(st.von)}"></div>
           <div class="field"><label for="b-bis">Bis</label><input type="date" id="b-bis" value="${esc(st.bis || today())}"></div></div>` : ''}
         <p class="cmeta" style="margin-top:10px">${esc(zrName)}: ${D.rows.length || D.von ? `${esc(fmt(D.von))} bis ${esc(fmt(D.bis))}` : 'noch keine Behandlungen'}</p>
-        <span class="label" style="display:block;margin-top:14px">Leistungen</span>
+        ${FCC.falt({ k: 'be-auswahl', t: 'Auswahl anpassen', u: [st.arts.length ? st.arts.join(', ') : 'alle Leistungen', st.namen === 'voll' ? 'volle Namen' : 'Namen abgekürzt', ausgeblendet ? ausgeblendet + ' ausgeblendet' : ''].filter(Boolean).join(' · ') }, `<span class="label" style="display:block">Leistungen</span>
         <div class="chips">${chip('data-artall', '1', !st.arts.length, 'Alle')}${ARTS.map(a => chip('data-art', a, st.arts.includes(a), a)).join('')}</div>
         <span class="label" style="display:block;margin-top:14px">Namen im Bericht</span>
         <div class="chips">${chip('data-namen', 'kurz', st.namen === 'kurz', 'Abgekürzt (Sophia B.)')}${chip('data-namen', 'voll', st.namen === 'voll', 'Vollständig')}</div>
@@ -187,7 +186,7 @@
           <button type="button" class="btn ghost small" id="b-auswahl" aria-expanded="${st.auswahlOffen}">${st.auswahlOffen ? 'Auswahl schließen' : 'Kundinnen ein- oder ausblenden'}</button>
         </div>
         ${st.auswahlOffen ? `<p class="cmeta" style="margin-top:8px">Nimm das Häkchen weg bei Testeinträgen oder bei dir selbst. Die Auswahl bleibt gespeichert.</p>
-          <div class="b-aus">${imZr.length ? imZr.map(e => `<label class="b-aus-k"><input type="checkbox" data-aus="${esc(e.id)}" ${st.aus.includes(e.id) ? '' : 'checked'}> ${esc(nameVoll(e))}${e.archiv ? ' <span class="tag">archiviert</span>' : ''}</label>`).join('') : '<span class="cmeta">Keine Kundin in diesem Zeitraum.</span>'}</div>` : ''}
+          <div class="b-aus">${imZr.length ? imZr.map(e => `<label class="b-aus-k"><input type="checkbox" data-aus="${esc(e.id)}" ${st.aus.includes(e.id) ? '' : 'checked'}> ${esc(nameVoll(e))}${e.archiv ? ' <span class="tag">archiviert</span>' : ''}</label>`).join('') : '<span class="cmeta">Keine Kundin in diesem Zeitraum.</span>'}</div>` : ''}`)}
       </div>
 
       <div class="kpis b-kpis">
@@ -231,17 +230,14 @@
         </table></div>
       </div>
 
-      <div class="panel card">
-        <h2>PDF</h2>
-        <p class="cmeta" style="margin-top:6px">Das PDF enthält Zeitraum, Kennzahlen, die Aufteilung nach Leistung und Monat, die Liste aller Behandlungen und eine Zeile für deine Unterschrift. Gesundheitsdaten, Telefonnummern und Fotos stehen nie darin. Filter aus dem Antippen gelten nur für die Liste hier, nicht für das PDF.</p>
+      ${FCC.falt({ k: 'be-pdf', t: 'Was steht im PDF?', u: 'Inhalt, teilen, Kopie in Drive', karte: 1 }, `<p class="cmeta" style="margin-top:6px">Das PDF enthält Zeitraum, Kennzahlen, die Aufteilung nach Leistung und Monat, die Liste aller Behandlungen und eine Zeile für deine Unterschrift. Gesundheitsdaten, Telefonnummern und Fotos stehen nie darin. Filter aus dem Antippen gelten nur für die Liste hier, nicht für das PDF.</p>
         ${Store.mode === 'drive' ? `<label class="row" style="gap:8px;margin-top:10px"><input type="checkbox" id="b-drive" ${st.drive ? 'checked' : ''}> Kopie in Google Drive ablegen (Ordner Administration › Berichte)</label>` : ''}
         <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn" id="b-pdf2" ${!leer ? '' : 'disabled'}>PDF herunterladen</button>${navigator.canShare ? `<button class="btn ghost" id="b-share" ${!leer ? '' : 'disabled'}>PDF teilen (Mail, WhatsApp …)</button>` : ''}</div>
-        <p class="cmeta" style="margin-top:8px">Heruntergeladen findest du das PDF auf dem iPhone in der App <b>Dateien › Downloads</b>, am Computer im Ordner <b>Downloads</b>.${Store.mode === 'drive' ? ' Mit Häkchen oben liegt zusätzlich eine Kopie in Google Drive.' : ''}</p>
-      </div>`;
+        <p class="cmeta" style="margin-top:8px">Heruntergeladen findest du das PDF auf dem iPhone in der App <b>Dateien › Downloads</b>, am Computer im Ordner <b>Downloads</b>.${Store.mode === 'drive' ? ' Mit Häkchen oben liegt zusätzlich eine Kopie in Google Drive.' : ''}</p>`)}`;
 
     // ---- Bedienung ----
     const $$ = s => el.querySelectorAll(s);
-    $$('[data-zr]').forEach(b => b.onclick = () => { st.zr = b.dataset.zr; st.filter = null; render(); });
+    el.querySelector('#b-zr').onchange = e => { st.zr = e.target.value; st.filter = null; render(); };
     const von = el.querySelector('#b-von'), bis = el.querySelector('#b-bis');
     if (von) von.onchange = () => { st.von = von.value; st.filter = null; render(); };
     if (bis) bis.onchange = () => { st.bis = bis.value; st.filter = null; render(); };

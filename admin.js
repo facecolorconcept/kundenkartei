@@ -309,8 +309,7 @@ input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #e7dfd
     const tage = einst.letzteSicherung ? Math.floor((Date.now() - new Date(einst.letzteSicherung + 'T12:00')) / 864e5) : null;
     const zaehl = { sicherung: einst.letzteSicherung ? (tage > 30 ? 'älter als 30 Tage' : 'vom ' + fmt(einst.letzteSicherung)) : 'noch keine', material: `${MAT.pigmente.filter(x => !x.aus).length} Pigmente · ${MAT.geraete.filter(x => !x.aus).length} Geräte · ${MAT.nadeln.filter(x => !x.aus).length} Nadeln`, texte: `${Object.keys(texteEdit || {}).length} angepasst`, test: FCC.rechnungTest && FCC.rechnungTest.an() ? 'an · ' + FCC.rechnungTest.anzahl() + ' Testrechnungen' : 'aus' };
     el.innerHTML = `
-      <div class="hello"><div class="row" style="gap:8px"><h1>Administration</h1><button class="qhelp" data-hilfe="admin" aria-label="Hilfe zur Administration" title="Hilfe">?</button></div>
-        <p>Einstellungen, die du selten brauchst. Tippe auf eine Kachel.</p></div>
+      <div class="hello"><div class="row" style="gap:8px"><h1>Administration</h1><button class="qhelp" data-hilfe="admin" aria-label="Hilfe zur Administration" title="Hilfe">?</button></div></div>
       <div class="ad-kacheln">${KACHELN.map(k => `<button type="button" class="panel ad-kachel ${teil === k.k ? 'on' : ''}" data-teil="${k.k}" aria-expanded="${teil === k.k}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k.icon}</svg>
         <b>${esc(k.l)}</b><span>${esc(k.t)}</span><em class="${(k.k === 'sicherung' && (tage == null || tage > 30)) || (k.k === 'test' && FCC.rechnungTest && FCC.rechnungTest.an()) ? 'ad-warn' : ''}">${esc(zaehl[k.k])}</em></button>`).join('')}</div>

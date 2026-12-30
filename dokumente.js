@@ -213,7 +213,7 @@
     }
     sperre = false; zu(); toast('Dokument bei ' + kname(e) + ' abgelegt');
     const art = S.art && !behAm(S).length ? S.art : '';
-    await FCC.openCustomer(c.id);
+    await FCC.openCustomer(c.id); if (FCC.akteTab) FCC.akteTab('ablage');
     if (art && FCC.bogenNachtragen) FCC.bogenNachtragen(c.id, art, { datum: S.datum, tfp: S.typ === 'tfp' });
   }
 
@@ -221,7 +221,7 @@
   FCC.dokumentListe = (c, el, u) => {
     if (!el) return;
     const l = (c.dokumente || []).filter(d => !d.formular).sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
-    el.innerHTML = l.length ? `<ul class="docs">${l.map(d => `<li><span>${esc(ohneEnd(d.name))}<br><span class="cmeta">${esc([d.typ && d.typ !== 'sonst' && !norm(d.name).includes(norm(FCC.dokTypName(d.typ))) ? FCC.dokTypName(d.typ) : '', fmt(d.datum), bildDok(d) ? 'Foto' : /pdf/i.test(d.mime || d.name) ? 'PDF' : ''].filter(Boolean).join(' · '))}</span></span><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn ghost small" data-dkv="${esc(d.fileId)}">Ansehen</button><button class="btn ghost small" data-dke="${esc(d.fileId)}">Ändern</button></span></li>`).join('')}</ul>` : ((c.formulare || []).length ? '' : '<p class="cmeta">Hier landen unterschriebene Formulare und ältere Papiere. Fotografieren genügt, die Kartei liest Art und Datum.</p>');
+    el.innerHTML = l.length ? `<ul class="docs">${l.map(d => `<li class="eng"><button type="button" class="zeile" data-dkv="${esc(d.fileId)}" title="Ansehen"><b style="font-weight:500">${esc(ohneEnd(d.name))}</b><br><span class="cmeta">${esc([d.typ && d.typ !== 'sonst' && !norm(d.name).includes(norm(FCC.dokTypName(d.typ))) ? FCC.dokTypName(d.typ) : '', fmt(d.datum), bildDok(d) ? 'Foto' : /pdf/i.test(d.mime || d.name) ? 'PDF' : ''].filter(Boolean).join(' · '))}</span></button><button class="btn ghost small" data-dke="${esc(d.fileId)}">Ändern</button></li>`).join('')}</ul>` : ((c.formulare || []).length ? '' : '<p class="cmeta">Hier landen unterschriebene Formulare und ältere Papiere. Fotografieren genügt, die Kartei liest Art und Datum.</p>');
     const von = id => c.dokumente.find(d => d.fileId === id);
     el.querySelectorAll('[data-dkv]').forEach(b => b.onclick = () => ansehen(von(b.dataset.dkv), b));
     el.querySelectorAll('[data-dke]').forEach(b => b.onclick = () => aendern(c, von(b.dataset.dke), u));
@@ -231,9 +231,9 @@
   async function ansehen(d, btn) {
     if (!d) return;
     if (!bildDok(d)) { if (sicherLink(d.link)) window.open(d.link, '_blank', 'noopener'); else toast('Im Beispielmodus gibt es keine Drive-Ansicht.'); return; }
-    const alt = btn.textContent; btn.disabled = true; btn.textContent = 'Lädt …';
+    btn.disabled = true; toast('Dokument wird geladen …');
     try { const u = URL.createObjectURL(await Store.dokDatei(d.fileId)); FCC.showPhoto(u, []); } catch (e) { toast('Das Dokument konnte nicht geladen werden: ' + e.message, true); }
-    btn.disabled = false; btn.textContent = alt;
+    btn.disabled = false;
   }
 
   function aendern(c, d, u) {

@@ -101,9 +101,9 @@
       const c = opt.kunde;
       const ganz = (cache || []).filter(a => !c || a.k === c.id);
       if (F.wahl) [...F.wahl].forEach(id => { if (!ganz.some(a => a.id === id)) F.wahl.delete(id); });
-      const fz = !c && ganz.length > 5, W = c ? null : F.wahl;
+      const fz = !c && alle && ganz.length > 5, W = c || !alle ? null : F.wahl;
       const l = sortiert(ganz.filter(a => !fz || ((!F.g || (F.g === 'heute' ? gruppe(a)[0] <= 1 : F.g === 'woche' ? gruppe(a)[0] <= 3 : gruppe(a)[0] === 5)) && F.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => (a.titel + ' ' + a.notiz + ' ' + (a.k ? name(kundin(a.k) || {}) : '')).toLowerCase().includes(w)))));
-      const max = c ? 20 : 7;
+      const max = c ? 20 : 3;
       const zeigen = alle || c ? l : l.slice(0, max);
       const offen = l.filter(a => gruppe(a)[0] <= 1).length;
       el.innerHTML = `<div class="panel card">
@@ -112,7 +112,7 @@
         ${fehler ? `<div class="banner"><span>${esc(fehler)}</span></div>` : ''}
         ${!cache ? '<p class="cmeta" style="margin-top:10px">Aufgaben werden geladen …</p>'
           : ganz.length ? `${fz ? `<input class="search" type="search" data-fq placeholder="Aufgabe oder Kundin suchen" aria-label="Aufgaben suchen" value="${esc(F.q)}" style="margin-top:12px"><div class="row between"><div class="chips">${[['', 'Alle'], ['heute', 'Heute fällig'], ['woche', 'Diese Woche'], ['ohne', 'Ohne Datum']].map(([k, t]) => `<button type="button" class="chip ${F.g === k ? 'on' : ''}" data-fg="${k}" aria-pressed="${F.g === k}">${t}</button>`).join('')}</div><button type="button" class="btn ghost small" data-mehrere>${W ? 'Auswahl beenden' : 'Mehrere auswählen'}</button></div>` : ''}${l.length ? '' : '<p class="empty">Keine Aufgabe passt dazu.</p>'}<ul class="todo">${zeigen.map(a => zeile(a, !c, W)).join('')}</ul>${W ? FCC.listen.leiste(W, zeigen.map(a => a.id)) : ''}${!c && l.length > max ? `<button class="btn ghost small" data-alle style="margin-top:8px">${alle ? 'Weniger anzeigen' : `Alle ${l.length} anzeigen`}</button>` : ''}`
-          : `<p class="cmeta" style="margin-top:10px">${c ? 'Keine offene Aufgabe zu dieser Kundin.' : 'Nichts offen. Aufgaben aus Gmail und Google Tasks erscheinen hier automatisch.'}</p>`}
+          : `<p class="cmeta" style="margin-top:10px">${c ? 'Nichts offen.' : 'Nichts offen.'}</p>`}
         ${c ? `<details class="folge"><summary>Folgetermin merken</summary><p class="cmeta" style="margin:6px 0 0">Ein Tipp füllt die Aufgabe vor, mit Erinnerung 1 Tag vorher.</p><div class="chips">${FOLGE.filter(f => !l.some(a => a.t === f.t)).map(f => `<button class="chip add" data-folge="${f.t}">${esc(f.l)} · in ${dauer(f.tage)}</button>`).join('')}</div></details>` : ''}
       </div>`;
       el.querySelectorAll('[data-folge]').forEach(b => b.onclick = () => FCC.folgeAnlegen(c, FOLGE.find(f => f.t === b.dataset.folge)));

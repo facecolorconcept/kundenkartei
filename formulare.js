@@ -471,6 +471,7 @@
   const TFP_FELD = { 'Lash Lift': 'tfpLash', 'Brow Lift': 'tfpBrow' };
   FCC.tfpVertrag = (c, art, datum) => (c.formulare || []).find(r => (r.typ === 'tfp-pmu' ? art === 'PMU' : r.typ === 'tfp' && TFP_FELD[art] && (r.werte || {})[TFP_FELD[art]] === 'ja') && istFertig(r) && (r.werte || {}).tfpDatum === datum) || null;
   FCC.tfpHinweis = (c, art, datum) => {
+    if (!FCC.tfpVertrag(c, art, datum) && FCC.tfpPapier && FCC.tfpPapier(c, datum)) return '<p class="cmeta" style="margin:8px 0 0">✓ TFP-Vertrag auf Papier liegt bei den Dokumenten.</p>';
     const r = FCC.tfpVertrag(c, art, datum); const def = defsFuer(art).find(d => d.id === 'tfp' || d.id === 'tfp-pmu');
     if (r) return `<p class="fo-st ok" style="margin:8px 0 0">✓ TFP-Vertrag unterschrieben am ${esc(fmt(letzteUnterschrift(r)))}</p>`;
     if (!def) return '<p class="cmeta" style="margin:8px 0 0">Für diese Behandlung gibt es in der Kartei keinen TFP-Vertrag.</p>';
@@ -497,7 +498,7 @@
   FCC.formCard = (c, el, u) => {
     if (!el) return;
     c.formulare = c.formulare || [];
-    if (offeneArtFuer !== c.id) { offeneArtFuer = c.id; offeneArt = null; }
+    if (offeneArtFuer !== c.id) { offeneArtFuer = c.id; offeneArt = (FCC.terminArt && FCC.terminArt(c.id)) || null; }
     const kachel = art => {
       const defs = pflicht(art); const st = defs.map(d => status(c, d));
       const ok = st.filter(s => s.k === 'ok').length; const offen = st.some(s => s.k === 'offen'); const n = defs.length - ok;

@@ -45,7 +45,15 @@
       felder: [['name', 'Name', 'z. B. 1RL 0,30'], ['art', 'Art', '', 'art'], ['konfig', 'Konfiguration', 'z. B. 1RL'], ['durchmesser', 'Durchmesser', 'z. B. 0,30 mm']] }
   ];
 
-  const st = { teil: null, tab: 'pigmente', such: '', sort: 'name', dir: 1, edit: null, aus: false, sicherung: null };
+  const st = { teil: null, tab: 'pigmente', such: '', sort: 'name', dir: 1, edit: null, aus: false, sicherung: null, wahl: new Set() };
+  // Mehrere Einträge auf einmal: aufgebraucht, wieder aktiv, Favorit
+  function matMehrere(neu) {
+    const l = (MAT[st.tab] || []).filter(x => st.wahl.has(x.id));
+    FCC.listen.fenster({ titel: 'Material ändern', zeilen: l.map(x => ({ id: x.id, name: x.name, zusatz: [x.marke, x.charge && 'Charge ' + x.charge].filter(Boolean).join(' · ') })),
+      aktionen: [{ id: 'aus', l: 'Aufgebraucht', passt: z => l.find(x => x.id === z.id).aus ? 'Ist schon aufgebraucht' : '' }, { id: 'an', l: 'Wieder aktiv', passt: z => l.find(x => x.id === z.id).aus ? '' : 'Ist schon aktiv' }, { id: 'fav', l: 'Als Favorit' }, { id: 'unfav', l: 'Kein Favorit' }],
+      async tun(was, w, z) { const x = MAT[st.tab].find(y => y.id === z.id); const alt = { aus: x.aus, fav: x.fav }; if (was === 'aus') x.aus = true; if (was === 'an') x.aus = false; if (was === 'fav') x.fav = true; if (was === 'unfav') x.fav = false; try { await matSpeichern(); } catch (e) { Object.assign(x, alt); throw e; } },
+      fertig(ok) { ok.forEach(id => st.wahl.delete(id)); neu(); } });
+  }
 
   // Behandlungen mit einer bestimmten Charge (für Rückrufe des Herstellers)
   const mitCharge = ch => e => (e.b || []).some(b => String((b.r || {}).ch || '').split(', ').some(x => x.trim().toLowerCase() === String(ch).trim().toLowerCase()));
@@ -79,12 +87,13 @@
       ${form}
       <div class="row" style="margin-top:12px"><input class="search" id="adSuch" type="search" placeholder="Suchen in ${esc(T.l)}" value="${esc(st.such)}" style="flex:1;min-width:180px">
         <label class="cmeta" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="adAusZ" ${st.aus ? 'checked' : ''}> auch aufgebrauchte</label></div>
-      ${l.length ? `<div class="ad-tabwrap"><table class="ktab ad-tab"><thead><tr><th></th>${T.spalten.map(([k, l]) => `<th><button type="button" data-msort="${k}">${esc(l)}${st.sort === k ? (st.dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}${st.tab === 'pigmente' ? '<th>Kundinnen</th>' : ''}<th></th></tr></thead>
-        <tbody>${l.map(x => `<tr class="${x.aus ? 'ad-aus' : ''}"><td><button type="button" class="ad-stern ${x.fav ? 'on' : ''}" data-fav="${esc(x.id)}" aria-label="${x.fav ? 'Favorit entfernen' : 'Als Favorit oben anzeigen'}" aria-pressed="${!!x.fav}">★</button></td>
+      ${l.length ? `<div class="ad-tabwrap"><table class="ktab ad-tab"><thead><tr>${FCC.listen.kopf(l.map(x => x.id), st.wahl)}<th></th>${T.spalten.map(([k, l]) => `<th><button type="button" data-msort="${k}">${esc(l)}${st.sort === k ? (st.dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}${st.tab === 'pigmente' ? '<th>Kundinnen</th>' : ''}<th></th></tr></thead>
+        <tbody>${l.map(x => `<tr class="${x.aus ? 'ad-aus' : ''}">${FCC.listen.zelle(x.id, st.wahl, x.name)}<td><button type="button" class="ad-stern ${x.fav ? 'on' : ''}" data-fav="${esc(x.id)}" aria-label="${x.fav ? 'Favorit entfernen' : 'Als Favorit oben anzeigen'}" aria-pressed="${!!x.fav}">★</button></td>
           ${T.spalten.map(([k]) => `<td>${zelle(x, k)}</td>`).join('')}
           ${st.tab === 'pigmente' ? `<td>${x.charge ? (() => { const n = kunden.filter(mitCharge(x.charge)).length; return `<button type="button" class="ad-link" data-charge="${esc(x.charge)}" ${n ? '' : 'disabled'}>${n} ${n === 1 ? 'Kundin' : 'Kundinnen'}</button>`; })() : '–'}</td>` : ''}
           <td><button type="button" class="btn ghost small" data-medit="${esc(x.id)}">Ändern</button></td></tr>`).join('')}</tbody></table></div>`
         : `<p class="empty">${alle.length ? 'Nichts gefunden.' : 'Noch nichts angelegt. Tippe oben auf „+“.'}</p>`}
+      ${FCC.listen.leiste(st.wahl, l.map(x => x.id))}
     </div>`;
   }
 
@@ -336,6 +345,7 @@ input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #e7dfd
     const su = $('#adSuch'); if (su) su.oninput = () => { st.such = su.value; const pos = su.selectionStart; render().then(() => { const n = el.querySelector('#adSuch'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }); };
     const az = $('#adAusZ'); if (az) az.onchange = () => { st.aus = az.checked; render(); };
     const nb = $('#adNeu'); if (nb) nb.onclick = () => { st.edit = st.tab === 'pigmente' ? { bereich: 'Augenbrauen' } : st.tab === 'nadeln' ? { art: 'Nadel' } : {}; render().then(() => { const f = el.querySelector('[data-af]'); if (f) f.focus(); }); };
+    if (el.querySelector('.ad-tab')) FCC.listen.binden(el.querySelector('.ad-tab').closest('.panel'), st.wahl, [...el.querySelectorAll('.ad-tab [data-wahl]')].map(b => b.dataset.wahl), render, () => matMehrere(render));
     $$('[data-medit]').forEach(b => b.onclick = () => { st.edit = JSON.parse(JSON.stringify(MAT[st.tab].find(x => x.id === b.dataset.medit))); render(); el.querySelector('.ad-form').scrollIntoView({ block: 'nearest' }); });
     const ab = $('#adAbbr'); if (ab) ab.onclick = () => { st.edit = null; render(); };
     const sv = $('#adSave'); if (sv) sv.onclick = async () => {

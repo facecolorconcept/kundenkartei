@@ -198,8 +198,6 @@
   let listFilter = null; // { label, test(eintrag) } – gesetzt z. B. per Klick in der Übersicht
   let sortMode = 'name';
   let showArchiv = false; // Archiv-Ansicht der Kundenliste
-  let folgeHinweis = null; // { cid, f } – Vorschlag nach dem Speichern eines Bogens
-  let pflegeHinweis = null; // { cid, bid } – Pflegehinweise per Mail anbieten nach dem Speichern eines neuen Bogens
   let ewOffen = null; // angetippte Einwilligung in der Akte (zeigt Herkunft und Widerruf)
   let schnellFilter = 'alle'; // Filter-Chips über der Kundenliste
 
@@ -255,9 +253,14 @@
     const sfTest = SF[schnellFilter] || SF.alle;
     renderSchnellFilter(all, SF);
     const list = all.filter(c => sfTest(c) && (!listFilter || listFilter.test(c)) && ((c.vorname || '') + ' ' + (c.nachname || '') + ' ' + (c.telefon || '') + ' ' + (c.instagram ? '@' + c.instagram : '')).toLowerCase().includes(qy))
-      .sort(sortMode === 'zuletzt'
-        ? (a, b) => ((b.letzte && b.letzte.datum) || '').localeCompare((a.letzte && a.letzte.datum) || '')
-        : (a, b) => (a.nachname || '').localeCompare(b.nachname || '', 'de'));
+      .sort((a, b) => {
+        const l = x => (x.letzte && x.letzte.datum) || '', nn = (a.nachname || '').localeCompare(b.nachname || '', 'de');
+        if (sortMode === 'zuletzt') return l(b).localeCompare(l(a)) || nn;
+        if (sortMode === 'lange') return (l(a) || '9').localeCompare(l(b) || '9') || nn;
+        if (sortMode === 'neu') return (b.erstellt || '').localeCompare(a.erstellt || '') || nn;
+        if (sortMode === 'vorname') return (a.vorname || '').localeCompare(b.vorname || '', 'de') || nn;
+        return nn;
+      });
     renderFilterChip(list.length);
     // Massenaktion: die gerade gezeigte Liste als Aktion im Marketing anschreiben
     let ma = document.getElementById('listeAktion');
@@ -271,6 +274,13 @@
     }
     $('#count').textContent = showArchiv ? all.length + ' im Archiv' : all.length + (all.length === 1 ? ' Kundin' : ' Kundinnen');
     // Knopf zum Archiv unter der Liste
+    let so = document.getElementById('listeSort');
+    if (!so) {
+      so = document.createElement('select'); so.id = 'listeSort'; so.className = 're-select'; so.setAttribute('aria-label', 'Sortieren'); so.style.alignSelf = 'flex-start';
+      so.innerHTML = '<option value="name">Nach Nachname</option><option value="vorname">Nach Vorname</option><option value="zuletzt">Zuletzt behandelt zuerst</option><option value="lange">Am längsten nicht da</option><option value="neu">Neu angelegt zuerst</option>';
+      $('#search').after(so); so.onchange = () => { sortMode = so.value; renderList(); };
+    }
+    so.value = sortMode;
     let ab = document.getElementById('archivBtn');
     if (!ab) {
       ab = document.createElement('button'); ab.id = 'archivBtn'; ab.type = 'button'; ab.className = 'btn ghost small'; ab.style.alignSelf = 'flex-start';
@@ -377,8 +387,7 @@
         <span class="label">Neue Behandlung</span>
         <div class="chips">${ARTS.map(a => `<button class="chip add" data-new="${esc(a)}">+ ${esc(a)}</button>`).join('')}</div>
       </div>`}
-      ${folgeHinweis && folgeHinweis.cid === c.id ? `<div class="banner" id="folgeHinweis" style="margin-top:0"><span><b>Folgetermin merken?</b> ${esc(folgeHinweis.f.text)}, also am ${fmt(folgeHinweis.f.due)}. Mit Erinnerung 1 Tag vorher.</span><span class="row"><button class="btn small" id="fhJa">Als Aufgabe anlegen</button><button class="btn ghost small" id="fhNein">Nein danke</button></span></div>` : ''}
-      ${pflegeHinweis && pflegeHinweis.cid === c.id && FCC.pflegeMail ? `<div class="banner" id="pflegeHinweis" style="margin-top:0"><span><b>Pflegehinweise per Mail senden?</b> ${c.email ? 'An ' + esc(c.email) + '.' : 'Es fehlt noch eine E-Mail-Adresse, du kannst sie gleich eintragen.'}</span><span class="row"><button class="btn small" id="phJa">Ansehen und senden</button><button class="btn ghost small" id="phNein">Nein danke</button></span></div>` : ''}
+      <div id="danachSlot"></div>
       ${lastTimeCard(c)}
       <div id="aufgSlot"></div>
       <div class="panel card">
@@ -409,9 +418,9 @@
       </div>
       <div class="panel card">
           <div class="row between"><h2>Dokumente</h2><button class="btn ghost small" id="docBtn">+ Dokument</button></div>
-          <input type="file" id="docInput" hidden>
+          <input type="file" id="docInput" accept="image/*,application/pdf,.pdf" multiple hidden>
           <div id="foListe"></div>
-          ${c.dokumente.filter(d => !d.formular).length ? `<ul class="docs">${c.dokumente.filter(d => !d.formular).map(d => `<li><span>${esc(d.name)}<br><span class="cmeta">${fmt(d.datum)}</span></span>${safeUrl(d.link) ? `<a class="mini" href="${esc(safeUrl(d.link))}" target="_blank" rel="noopener">In Drive öffnen</a>` : ''}</li>`).join('')}</ul>` : ((c.formulare || []).length ? '' : '<p class="cmeta">Hier landen unterschriebene Formulare, Rechnungen und ältere Papier-Formulare.</p>')}
+          <div id="dokListe"></div>
           <div class="aktefuss"><button class="btn ghost small" id="auskunftBtn" title="Alle gespeicherten Angaben zur Kundin als PDF, z. B. wenn sie nach DSGVO Auskunft verlangt">Datenauskunft (PDF)</button><button class="btn ghost small" id="archBtn">${c.archiviert ? 'Akte wiederherstellen' : 'Akte archivieren'}</button></div>
         </div>
       <div id="mkSlot"></div>
@@ -420,6 +429,8 @@
     $('#backBtn').onclick = back;
     if (FCC.aufgabenKarte) FCC.aufgabenKarte($('#aufgSlot'), { kunde: c });
     if (FCC.rechnungKarte) FCC.rechnungKarte(c, $('#reSlot'));
+    if (FCC.danachKarte) FCC.danachKarte(c, $('#danachSlot'), { rerender: () => { if (active === c) render(); } });
+    if (FCC.dokumentListe) FCC.dokumentListe(c, $('#dokListe'), { rerender: () => { if (active === c) render(); } });
     const browsU = { toast, busy, rerender: render };
     const browsStart = () => { FCC.browsCard(c, $('#browsSlot'), browsU); const n = $('#browsNew'); if (n) n.click(); };
     if (FCC.browsCard && (c.brows || []).length) FCC.browsCard(c, $('#browsSlot'), browsU);
@@ -521,27 +532,9 @@
     $('#auskunftBtn').onclick = e => { if (FCC.auskunftPdf) FCC.auskunftPdf(c, e.currentTarget, allPhotos(c, true)); };
     $('#docBtn').onclick = () => $('#docInput').click();
     $('#docInput').onchange = e => {
-      const file = e.target.files[0]; e.target.value = '';
-      if (!file) return;
-      busy($('#docBtn'), 'Lädt hoch …', async () => {
-        const d = await Store.addDoc(c, file);
-        c.dokumente.unshift(d);
-        await Store.save(c);
-        render(); toast('Dokument abgelegt');
-      }).catch(() => {});
+      const l = [...e.target.files]; e.target.value = ''; if (l.length) FCC.dokumentNeu(l, c.id);
     };
-    // Vorschlag für den Folgetermin nach dem Speichern eines Behandlungsbogens
-    const ph = $('#pflegeHinweis');
-    if (ph) {
-      $('#phJa').onclick = () => { const b = c.behandlungen.find(x => x.id === pflegeHinweis.bid); pflegeHinweis = null; ph.remove(); if (b) FCC.pflegeMail(c, b, () => { if (active === c) render(); }); };
-      $('#phNein').onclick = () => { pflegeHinweis = null; ph.remove(); };
-    }
     $$('[data-pflege]').forEach(b => b.onclick = () => { const t = c.behandlungen.find(x => x.id === b.dataset.pflege); if (t && FCC.pflegeMail) FCC.pflegeMail(c, t, () => { if (active === c) render(); }); });
-    const fh = $('#folgeHinweis');
-    if (fh) {
-      $('#fhJa').onclick = () => { const f = folgeHinweis.f; folgeHinweis = null; fh.remove(); FCC.folgeAnlegen(c, f); };
-      $('#fhNein').onclick = () => { folgeHinweis = null; fh.remove(); };
-    }
   }
   function back() { activeId = null; active = null; render(); }
 
@@ -633,24 +626,25 @@
   }
 
   // ---------- Behandlungsbogen ----------
-  function emptyTreatment(c, art) {
+  function emptyTreatment(c, art, tag) {
     const f = FORMS[art];
-    const t = { id: uid(), art, datum: today(), nr: c.behandlungen.filter(b => b.art === art).length + 1, daten: {}, check: [], fotos: [], naechstes: '', notizen: '' };
+    const t = { id: uid(), art, datum: tag || today(), nr: c.behandlungen.filter(b => b.art === art).length + 1, daten: {}, check: [], fotos: [], naechstes: '', notizen: '' };
     if (f.augen) t.augen = Object.fromEntries(Object.entries(EYE).map(([k, s]) => [k, { L: [], R: [] }]));
     f.sections.forEach(s => s.items.forEach(it => { if (it.chips && !it.single) t.daten[it.k] = []; }));
     // Was die Kundin heute digital unterschrieben hat, ist in der Checkliste schon abgehakt
     if (FCC.formChecks) t.check = FCC.formChecks(c, art, t.datum).filter(x => f.checks.includes(x));
     // TFP-Vertrag für heute unterschrieben: TFP ist schon ausgewählt
-    if (FCC.tfpVertrag && FCC.tfpVertrag(c, art, t.datum)) t.tfp = true;
+    if ((FCC.tfpVertrag && FCC.tfpVertrag(c, art, t.datum)) || (FCC.tfpPapier && FCC.tfpPapier(c, t.datum))) t.tfp = true;
     return t;
   }
 
-  function openTreatmentSheet(c, art, existing) {
+  function openTreatmentSheet(c, art, existing, vor) {
     const f = FORMS[art];
     if (!f) { toast('Diese Behandlungsart kennt die Kartei nicht. Der Eintrag bleibt in Drive erhalten.', true); return; }
     const isNew = !existing;
     const prev = isNew ? lastOfArt(c, art) : null;
-    const d = existing ? clone(existing) : emptyTreatment(c, art);
+    const d = existing ? clone(existing) : emptyTreatment(c, art, vor && vor.datum);
+    if (!existing && vor && vor.tfp) d.tfp = true;
     d.fotos = d.fotos || []; d.daten = d.daten || {}; d.check = d.check || [];
     alsListen(d, f);
     let uploading = 0;
@@ -860,12 +854,6 @@
           if ((d.check.includes('Fragebogen unterschrieben') || d.check.includes('Einwilligung unterschrieben')) && !c.fragebogen) c.fragebogen = d.datum;
           try { await Store.save(c); }
           catch (err) { Object.assign(c, before); throw err; }
-          // Nachgetragene ältere Termine: keine Pflegehinweise und kein Folgetermin in der Vergangenheit vorschlagen
-          if (isNew && d.datum >= addDays(-14) && FCC.pflegeMail && FCC.pflegeSchluessel && FCC.pflegeSchluessel(d).length) pflegeHinweis = { cid: c.id, bid: d.id };
-          if (isNew && FCC.folgeFuer) {
-            const f = FCC.folgeFuer(d);
-            folgeHinweis = f && f.due >= today() && !(FCC.aufgabeVorhanden && FCC.aufgabeVorhanden(c.id, f.t)) ? { cid: c.id, f } : null;
-          }
           close(); render(); toast('Bogen gespeichert');
         }).catch(() => {});
       };
@@ -979,7 +967,13 @@
   FCC.openCustomer = id => { FCC.show('kartei'); return openCustomer(id); };
   // Nach Änderungen in der Liste „Behandlungen“: die offene Akte neu lesen, sonst würde sie beim nächsten Speichern den alten Stand zurückschreiben
   FCC.akteNeuLesen = async ids => { if (activeId && ids.includes(activeId)) await openCustomer(activeId); };
+  // Offene Akte nach einer Massenänderung neu lesen, ohne die Ansicht zu wechseln
+  FCC.akteAuffrischen = async ids => { if (!activeId || !ids.includes(activeId)) return; const e = Store.list(true).find(x => x.id === activeId); if (!e || (e.archiv && !showArchiv)) { activeId = null; active = null; } render(); if (activeId) await openCustomer(activeId); };
   FCC.showPhoto = showPhoto;
+  FCC.HERKUNFT = HERKUNFT;
+  // Bogen für einen früheren Tag öffnen, z. B. nach dem Ablegen eines Papiervertrags
+  FCC.bogenNachtragen = (cid, art, vor) => { if (active && active.id === cid) openTreatmentSheet(active, art, null, vor); };
+  FCC.akteOffen = () => activeId;
   FCC.bogenZeilen = FCC_BOGEN_ZEILEN;
   FCC.toast = toast;
   FCC.newCustomer = pre => { FCC.show('kartei'); openCustomerSheet(null, pre && typeof pre === 'object' && !pre.target ? pre : null); };

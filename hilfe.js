@@ -17,19 +17,19 @@
     ], tipp: 'Google fragt etwa einmal pro Stunde kurz nach. Ein Tipp auf „Mit Google anmelden“ genügt, du arbeitest danach an derselben Stelle weiter.' },
     { id: 'termin', t: 'Ein Termin von Anfang bis Ende', k: 'Der ganze Ablauf auf einen Blick', s: [
       '<b>Vor dem Termin</b>: Neue Kundin? Tippe in der Kartei auf <b>+ Kundin</b>, Vor- und Nachname reichen. Den Rest trägt sie gleich selbst ein.',
-      '<b>Kundin kommt</b>: Akte öffnen, ganz oben unter <b>Termin heute</b> die Behandlung antippen. Bei <b>1 Formulare</b> steht orange, was fehlt. Tippe auf <b>Ausfüllen lassen</b> und gib ihr das iPad.',
+      '<b>Kundin kommt</b>: Akte öffnen, ganz oben unter <b>Termin heute</b> die Behandlung antippen. Steht der Termin heute im Kalender, ist sie meist schon ausgewählt. Bei <b>1 Formulare</b> steht orange, was fehlt. Tippe auf <b>Ausfüllen lassen</b> und gib ihr das iPad.',
       '<b>Sie unterschreibt</b> mit dem Stift. Braucht es auch deine Unterschrift, gibt sie dir das iPad zurück. Zum Schluss den Knopf <b>gedrückt halten</b>.',
       '<b>Schau kurz in die Akte</b>: Hat sie etwas angekreuzt, steht es orange unter „Angekreuzt“. Entscheide dann, ob du behandelst.',
       '<b>Behandlung</b>: Bei <b>2 Behandlung dokumentieren</b> auf <b>Bogen öffnen</b> tippen und ausfüllen. Vorher-Foto direkt im Bogen machen.',
       '<b>Nur beim PMU</b>: Nach dem Vorzeichnen in der Akte auf <b>Freigabe der Vorzeichnung unterschreiben lassen</b>, nach der Behandlung auf <b>Abnahme unterschreiben lassen</b>.',
       '<b>Folgetermin mit gültigem Bogen</b>: Statt des ganzen Gesundheitsbogens fragt die Kartei nur „Hat sich seitdem etwas geändert?“. Tippe auf <b>Kurzcheck ausfüllen lassen</b>. Sagt die Kundin Ja, lässt du den ausführlichen Bogen neu ausfüllen.',
       '<b>E-Mail-Service</b> (freiwillig): Ein Tipp auf <b>Fragen</b>, die Kundin trägt ihre E-Mail ein und sagt, ob du sie an Nachbehandlungen erinnern darfst.',
-      '<b>Nach der Behandlung</b>: Nachher-Foto, Ergebnis und „Kundin zufrieden“ eintragen, <b>Bogen speichern</b>. Danach bietet die Kartei an, die <b>Pflegehinweise per Mail</b> zu schicken.',
-      '<b>Folgetermin</b>: Die Kartei schlägt ihn vor. Ein Tipp auf <b>Als Aufgabe anlegen</b>, und du wirst rechtzeitig erinnert.'
+      '<b>Nach der Behandlung</b>: Nachher-Foto, Ergebnis und „Kundin zufrieden“ eintragen, <b>Bogen speichern</b>. In der Akte steht dann <b>Nach der Behandlung</b>: Rechnung, Pflegehinweise und Folgetermin untereinander, jeder Schritt mit einem Knopf.',
+      '<b>Erledigtes</b> bekommt dort einen Haken. Passt ein Schritt nicht, tippst du auf <b>Nicht nötig</b>. Ist alles erledigt, verschwindet die Karte, sonst nach sieben Tagen.'
     ], tipp: 'Mehr musst du dir nicht merken. Alles Weitere, zum Beispiel PDFs und Nachweise, legt die Kartei selbst in Drive ab.' },
     { id: 'uebersicht', t: 'Die Übersicht', k: 'Was heute wichtig ist', s: [
       'Die Übersicht ist deine Startseite. <b>Alles darauf lässt sich antippen.</b>',
-      '<b>Schnellstart</b> ganz oben: <b>Neue Kundin</b>, <b>Behandlung dokumentieren</b> (Kundin wählen, die Akte öffnet sich bei „Termin heute“) und <b>Vorher-Foto</b> (Kundin wählen, Kamera geht auf, das Foto landet in ihrer Akte).',
+      '<b>Schnellstart</b> ganz oben: <b>Neue Kundin</b>, <b>Behandlung dokumentieren</b> (Kundin wählen, die Akte öffnet sich bei „Termin heute“) und <b>Vorher-Foto</b> (Kundin wählen, Kamera geht auf, das Foto landet in ihrer Akte) und <b>Dokument ablegen</b> (Papier fotografieren, die Kartei schlägt Kundin, Art und Datum vor).',
       '<b>Nachbehandlungen in 30 Tagen</b>: Kundinnen, bei denen eine PMU-Nachbehandlung oder ein Lifting bald fällig oder schon fällig ist.',
       '<b>Kennzahlen oben</b>: Ein Tipp auf die Zahl zeigt genau diese Kundinnen in der Kartei.',
       '<b>Aufgaben</b>: alles, was du dir vorgenommen hast, sortiert nach überfällig, heute, morgen und später.',
@@ -41,7 +41,7 @@
     { id: 'kalender', t: 'Kalender und Online-Buchung', k: 'Termine aus Google, Kundin zuordnen', s: [
       'Tippe auf <b>Kalender</b> (am iPhone unten, am Notebook in der Leiste links). Du siehst die Woche mit allen Terminen aus deinem Google Kalender, auch die Online-Buchungen.',
       'Termine sind volle Blöcke: <b>rosé</b> mit Akte (mit Namen der Kundin), <b>dunkelbraun</b> ohne Akte. Leere Flächen sind frei. Über jedem Tag steht, wie viele Termine es sind oder „frei“. Ein Tipp auf den Termin, dann <b>Akte öffnen</b>.',
-      'Neue Buchung ohne Akte: Termin antippen, dann <b>Als Kundin anlegen</b>. Name und E-Mail aus der Buchung sind schon eingetragen.',
+      'Neue Buchung ohne Akte: Termin antippen, dann <b>Als Kundin anlegen</b>. Name, E-Mail und, falls angegeben, die Telefonnummer aus der Buchung sind schon eingetragen.',
       'Mit <b>‹</b> und <b>›</b> blätterst du wochenweise, <b>Heute</b> springt zurück.',
       'Termine anlegen, verschieben oder absagen machst du weiter im <b>Google Kalender</b>. Der Knopf oben rechts öffnet ihn.',
       'Auf der <b>Übersicht</b> steht ganz oben „Heute im Studio“ mit allen Terminen des Tages.',
@@ -59,7 +59,8 @@
       'Beim Speichern trägt die Kartei die Kundin auch in <b>Google Kontakte</b> ein (Label „Facecolorconcept“). Gesundheitsdaten landen dort nie.',
       'Kontakte, die du in Google Kontakte mit dem Label „Facecolorconcept“ anlegst, erscheinen in der Liste als <b>Kontakt</b>. Öffnen und speichern macht daraus eine Akte.',
       '<b>Suche oben</b>: Name, Telefon, Pigment, Charge oder Notiz eintippen. Am Laptop springt die Taste „/“ in die Suche.',
-      'In der Kartei schaltest du oben zwischen <b>Karten</b>, <b>Tabelle</b> und <b>Behandlungen</b>. In der Tabelle sortierst du per Tipp auf die Überschrift und filterst über die Felder darüber.',
+      'In der Kartei schaltest du oben zwischen <b>Karten</b>, <b>Tabelle</b> und <b>Behandlungen</b>. In der Tabelle sortierst du per Tipp auf die Überschrift und filterst über die Felder darüber, auch unter <b>Mehr Filter</b> nach Einwilligung, „Gefunden über“ und Archiv. Bei den Karten wählst du die Reihenfolge unter dem Suchfeld.',
+      '<b>Mehrere auf einmal ändern</b>: In der Tabelle links ankreuzen, dann unten <b>Ändern</b>. Du kannst „Gefunden über“ ergänzen, eine Notiz anhängen, die Bitte um eine Bewertung eintragen, archivieren oder eine Aktion starten. Einwilligungen und Gesundheitsangaben änderst du nur einzeln.',
       '<b>CSV exportieren</b> in der Tabelle: lädt eine Liste für Excel oder Numbers herunter, ohne Gesundheitsdaten.',
       'Bei <b>Instagram</b> reicht der Name, zum Beispiel @laura.beauty. In der Akte wird er zum Link auf ihr Profil, und die Suche findet sie auch darüber.'
     ] },
@@ -73,7 +74,7 @@
       'Trag oben den <b>Preis in €</b> ein. Daraus rechnet der Bereich Umsatz. Bei einem Model ohne Bezahlung tippst du darunter auf <b>TFP</b>.',
       'Beim <b>PMU</b> siehst du über den Feldern dein <b>Material</b> aus der Administration. Ein Tipp auf ein Pigment trägt Name, Charge und Haltbarkeit ein, der zweite Tipp füllt Pigment 2. Genauso bei Gerät und Nadel. Abgelaufene Pigmente stehen orange ganz hinten.',
       'Fotos machst du direkt im Bogen unter <b>Fotos</b>: „+ Foto“ bei Vorher oder Nachher.',
-      'Tippe auf <b>Bogen speichern</b>. Danach bietet die Kartei die <b>Pflegehinweise per Mail</b> an und schlägt den passenden <b>Folgetermin</b> vor. Ein Tipp auf „Als Aufgabe anlegen“, fertig.',
+      'Tippe auf <b>Bogen speichern</b>. In der Akte steht dann <b>Nach der Behandlung</b> mit Rechnung, Pflegehinweisen und Folgetermin.',
       'Pflegehinweise später schicken: in der Akte bei <b>Beim letzten Mal</b> auf <b>Pflegehinweise senden</b>. Wurden sie schon geschickt, steht dort ein Haken.'
     ] },
     { id: 'tfp', t: 'TFP und Datum ändern', k: 'Kostenlos gegen Fotos, Termine nachtragen', s: [
@@ -107,11 +108,20 @@
       '<b>Notizen</b>: Text eintippen, „Notiz speichern“. Mit Datum, neueste oben.',
       'Am Notebook und am iPad klappt die Kundenliste beim Öffnen einer Akte zu einer schmalen Leiste mit Kürzeln ein. Ein Tipp auf ein Kürzel öffnet die nächste Kundin, <b>»</b> zeigt wieder die ganze Liste.',
       '<b>Fotos zoomen</b>: Foto antippen, dann mit zwei Fingern auseinanderziehen, doppelt tippen oder <b>+</b> und <b>−</b> nutzen. Vergrößert schiebst du das Foto mit einem Finger.',
-      '<b>Dokumente</b>: die PDFs der digital unterschriebenen Formulare landen hier von selbst. Rechnungen oder alte Papier-Formulare lädst du mit „+ Dokument“ hoch (bis 5 MB). Alles liegt im Ordner der Kundin in Drive.',
+      '<b>Dokumente</b>: die PDFs der digital unterschriebenen Formulare landen hier von selbst. Alte Papiere legst du mit „+ Dokument“ ab. Mehr dazu unter „Dokumente ablegen“.',
       'Ein Foto passt nicht? Antippen, dann <b>Ausblenden</b> (bleibt gespeichert, „Ausgeblendete Fotos zeigen“ holt es zurück) oder <b>Löschen</b> (zweimal tippen; das Foto liegt danach noch 30 Tage im Papierkorb von Google Drive).',
       'Die Fotos werden vor dem Hochladen verkleinert, damit es auch unterwegs schnell geht.',
       '<b>Nachher-Foto bearbeiten</b>: Foto antippen, dann <b>Bearbeiten</b>. Wie das geht, steht unter „Nachher-Fotos bearbeiten“.'
     ] },
+    { id: 'dokumente', t: 'Dokumente ablegen', k: 'Papier fotografieren, Text wird gelesen', s: [
+      'In der Akte auf <b>+ Dokument</b> tippen oder auf der Übersicht auf <b>Dokument ablegen</b>. Fotografiere das Papier oder wähle ein PDF. Mehrere Fotos auf einmal werden ein PDF.',
+      'Die Kartei liest den Text und schlägt <b>Kundin, Art, Datum und Name</b> vor. Schau kurz drüber. Handschrift erkennt sie nicht immer richtig. Was du selbst einträgst, überschreibt sie nicht.',
+      '<b>Drehen</b> und <b>Zuschneiden</b> gehen direkt am Bild. Schneidest du etwas weg, bleibt das ganze Papier zusätzlich in Drive.',
+      '<b>Gleich mit erledigen</b>: Bei einem Fragebogen trägt die Kartei das Datum in die Akte ein, bei einem TFP-Vertrag kennzeichnet sie die Behandlung von diesem Tag. Beides kannst du abwählen. Telefon oder Anschrift übernimmt sie nur, wenn du sie antippst.',
+      'Gibt es für den Tag noch keinen Behandlungsbogen, wählst du die Behandlung aus. Nach dem Ablegen öffnet sich der Bogen mit dem richtigen Datum.',
+      '<b>Ändern</b> neben einem Dokument: Name, Datum und Art, drehen, zuschneiden, in eine andere Akte legen oder löschen. Gelöschtes liegt noch 30 Tage im Papierkorb von Google Drive.',
+      'Digital unterschriebene Formulare lassen sich nicht ändern. Sie sind dein Nachweis.'
+    ], tipp: 'Gesundheitsangaben liest die Kartei nie aus einem Papier in die Akte. Die trägst du selbst ein. Erkennt sie eine Rechnung fürs Studio, schickt sie dich zu den Belegen.' },
     { id: 'retusche', t: 'Nachher-Fotos bearbeiten', k: 'Retusche für Vorher/Nachher-Bilder', s: [
       'Tippe in der Akte oder im Behandlungsbogen auf ein <b>Nachher-Foto</b> und dann auf <b>Bearbeiten</b>.',
       'Unten wählst du den Reiter: <b>Retuschieren</b>, <b>Make-up</b>, <b>Überlagern</b> oder <b>Kulisse</b>. Darüber stehen die Werkzeuge, bei Retuschieren nach Haut, Farbe, Augen &amp; Zähne und Makel sortiert. Deine Werte aus dem Spickzettel sind schon eingestellt.',
@@ -155,7 +165,8 @@
       'Wähle die <b>Erinnerung</b>: keine, 1 Tag vorher um 9 Uhr, am Tag um 8 Uhr oder selbst wählen. Unten steht genau, wann die Mitteilung kommt.',
       'In der Akte unter Aufgaben gibt es <b>Folgetermin merken</b>: aufklappen, ein Tipp, zum Beispiel „PMU-Nachbehandlung · in 6 Wochen“, und die Aufgabe ist vorausgefüllt.',
       'Erledigt? Tippe auf den <b>Kreis</b> vor der Aufgabe. Die Erinnerung verschwindet dann auch aus dem Kalender.',
-      'Ändern oder löschen: Aufgabe antippen.'
+      'Ändern oder löschen: Aufgabe antippen.',
+      'Ab sechs Aufgaben gibt es in der Übersicht Suche und Filter. <b>Mehrere auswählen</b> verschiebt mehrere Aufgaben auf einen anderen Tag oder hakt sie zusammen ab.'
     ], tipp: 'Deine Aufgaben stehen auch in <b>Gmail</b> (rechte Seitenleiste) und in der App <b>Google Tasks</b>. Die Mitteilung aufs iPhone kommt über den <b>Google Kalender</b>: Installiere dafür die Google-Kalender-App oder richte dein Studio-Konto im iPhone-Kalender ein.' },
     { id: 'marketing', t: 'Marketing', k: 'Aktionen, Gutscheine, Treuekarte, Teleprompter, Bewertungen, Wiederkommen', s: [
       'Tippe auf <b>Marketing</b>. Oben steht deine <b>Wochenrunde</b>: was diese Woche dran ist. Ein Tipp auf den Kreis hakt eine Aufgabe ab, ein Tipp auf den Text öffnet sie.',
@@ -260,6 +271,8 @@
       'Ohne Akte: Bereich <b>Rechnungen</b>, Kachel <b>Neue Rechnung</b>, Namen eintippen und die Kundin antippen.',
       '<b>Leistung</b>: Oben die Gruppe wählen (PMU, Brauen & Wimpern, Waxing) und die Kachel antippen. Zweimal tippen heißt Menge 2. Preis und Text kannst du in der Zeile ändern, zum Beispiel für das Model-Special.',
       '<b>Schon bezahlt?</b> Hat die Kundin mit Karte über SumUp gezahlt, bleibt „Ja, mit Karte (SumUp)“ markiert. Hat sie bar gezahlt, tippst du <b>„Ja, bar erhalten“</b>. Zahlt sie später per Überweisung, tippst du „Nein, noch offen“: Dann stehen deine Bankdaten auf dem PDF.',
+      '<b>Anzahlung</b>: Hast du sie im Kalender beim Termin als erhalten eingetragen, zeigt dir die Rechnung, wie viel du noch kassierst. Die Rechnung selbst lautet auf den vollen Betrag.',
+      '<b>Mehrere Überweisungen</b>: In der Liste links ankreuzen, <b>Ändern</b>, Zahlart und Tag wählen. Das geht nur bei offenen Rechnungen.',
       '<b>Abschließen</b> (zweimal tippen): Die Rechnung bekommt ihre Nummer, zum Beispiel RE-2026-001, und liegt als PDF in Drive unter <b>Rechnungen</b>. Danach lässt sie sich nicht mehr ändern. Unten steht, was noch fehlt.',
       '<b>Per Mail</b>: Gleich danach fragt die Kartei, ob die Rechnung an die Kundin gehen soll. Text prüfen, <b>Senden</b>. Absender ist info@facecolorconcept.de.',
       '<b>Geld später bekommen</b>: Rechnung antippen, unter „Zahlung eingegangen?“ das Datum wählen und <b>Überweisung</b>, <b>Bar</b> oder <b>Karte</b> antippen.',
@@ -285,6 +298,7 @@
       'Rechnungen aus dem Postfach: <b>Dateien hochladen</b>. Du kannst viele auf einmal auswählen, am Notebook auch einfach hineinziehen. PDF, Fotos und E-Rechnungen (XML) gehen.',
       'Die Kartei liest Händler, Datum, Betrag und Rechnungsnummer. <b>Orange</b> heißt: Schau genau hin.',
       '<b>Wofür war das?</b> Kachel antippen. Beim nächsten Beleg vom selben Händler ist sie schon ausgewählt.',
+      '<b>Mehrere auf einmal</b>: In der Liste links ankreuzen, dann <b>Ändern</b>. So ordnest du Belege neu ein oder trägst den Zahltag ein. Belege aus einem abgeschlossenen Jahr änderst du einzeln.',
       '<b>Passt</b> antippen. Der Beleg bekommt seine Nummer und liegt in Drive unter <b>Belege</b>, sortiert nach Jahr. Dann kommt der nächste.',
       'Viele auf einmal? <b>Sichere übernehmen</b> bucht alle, bei denen nichts unklar ist.',
       '<b>Noch nicht bezahlt?</b> „Nein, noch offen“ antippen und das Zahlungsziel eintragen. Die Übersicht erinnert dich. Nach dem Bezahlen in der Liste auf <b>bezahlt?</b> tippen.',
@@ -326,7 +340,7 @@
       'Tippe auf <b>Administration</b> (am iPhone unten ganz rechts, dort steht „Admin“, am Notebook in der Leiste links). Vier Kacheln: <b>Sicherung</b>, <b>Material</b>, <b>Mail-Texte</b> und <b>Testmodus</b>.',
       '<b>Material</b>: Oben zwischen Pigmente, Geräte und Nadeln & Module wechseln. <b>+ Pigment</b> öffnet das Formular: Name, Marke, Farbe, Bereich, Charge und Haltbar bis. Pro Flasche mit eigener Charge ein Eintrag.',
       'Der <b>Stern</b> macht einen Eintrag zum Favoriten, er steht dann im Bogen vorne. Überschriften antippen sortiert, das Suchfeld filtert.',
-      '<b>Aufgebraucht</b>: Eintrag ändern, dann <b>Aufgebraucht / nicht mehr nutzen</b>. Er verschwindet aus dem Bogen, bleibt aber für die Rückverfolgung gespeichert.',
+      '<b>Aufgebraucht</b>: Eintrag ändern, dann <b>Aufgebraucht / nicht mehr nutzen</b>. Er verschwindet aus dem Bogen, bleibt aber für die Rückverfolgung gespeichert. Mehrere auf einmal: links ankreuzen, dann <b>Ändern</b>.',
       '<b>Rückruf eines Herstellers</b>: In der Spalte <b>Kundinnen</b> steht, wie viele Kundinnen diese Charge bekommen haben. Ein Tipp zeigt sie in der Kartei.',
       '<b>Mail-Texte</b>: Pflegehinweise je Behandlung und Erinnerungen. Aufklappen, Text ändern, Speichern. <b>Standardtext wiederherstellen</b> holt den ursprünglichen Text zurück.',
       '<b>Testmodus</b>: Einschalten, dann Rechnungen ausprobieren. Sie bekommen TEST-Nummern und zählen nirgends mit. Danach <b>Testrechnungen löschen</b> und <b>Testmodus beenden</b>.'

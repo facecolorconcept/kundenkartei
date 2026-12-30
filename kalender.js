@@ -181,9 +181,16 @@
     const anzS = d.querySelector('#kalAnzS'); if (anzS) anzS.onclick = () => speichernAnz(false, anzS);
     const anzW = d.querySelector('#kalAnzW'); if (anzW) anzW.onclick = () => speichernAnz(true, anzW);
     const a = d.querySelector('#kalAkte'); if (a) a.onclick = () => FCC.openCustomer(x.k.e.id);
-    const n = d.querySelector('#kalNeu'); if (n) n.onclick = () => FCC.newCustomer && FCC.newCustomer({ vorname: vn || '', nachname: nn.join(' '), email: x.k.mail || '' });
+    const n = d.querySelector('#kalNeu'); if (n) n.onclick = () => FCC.newCustomer && FCC.newCustomer({ vorname: vn || '', nachname: nn.join(' '), email: x.k.mail || '', telefon: telAus(x.ev) });
     d.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
+
+  // Behandlung aus dem Titel des Termins. Steht dort mehr als eine oder keine, wird nichts vorgewählt.
+  const artAus = t => { const l = [['PMU', /\bpmu\b|powder|permanent|aquarell/i], ['Lash Lift', /lash|wimpernlift/i], ['Brow Lift', /brow.?lift|augenbrauenlift|brauenlift/i], ['Waxing', /waxing|haarentfernung/i]].filter(x => x[1].test(t || '')); return l.length === 1 ? l[0][0] : ''; };
+  // Hat die Kundin heute einen Termin, ist die Behandlung in „Termin heute“ schon ausgewählt
+  let heuteArt = { tag: '', k: {} };
+  FCC.terminArt = kid => (heuteArt.tag === dkey(new Date()) && heuteArt.k[kid]) || '';
+  const telAus = ev => { const m = /(\+49|\b0)[\d\s/()-]{7,}\d/.exec(String(ev.description || '').replace(/<[^>]+>/g, ' ')); const z = x => String(x || '').replace(/\D/g, '').slice(-8), studio = z(FCC.pdfKit && FCC.pdfKit.S.tel); return m && z(m[0]) !== studio ? m[0].trim() : ''; };
 
   // Karte „Heute im Studio“ für die Übersicht
   FCC.heuteKarte = async slot => {
@@ -193,6 +200,8 @@
     let l;
     try { l = (await laden(von, bis)).map(ev => ({ ev, z: zeit(ev), k: zuordnen(ev) })).sort((a, b) => a.z.s - b.z.s); }
     catch (err) { slot.innerHTML = ''; return; }
+    const mal = {}; l.forEach(x => { if (x.k.e) (mal[x.k.e.id] = mal[x.k.e.id] || []).push(artAus(x.ev.summary)); });
+    heuteArt = { tag: dkey(new Date()), k: Object.fromEntries(Object.entries(mal).filter(([, a]) => a.length === 1 && a[0]).map(([k, a]) => [k, a[0]])) };
     if (!slot.isConnected) return;
     slot.innerHTML = `<div class="panel card">
       <div class="row between"><button class="htap" id="heuteKal"><h2>Heute im Studio ›</h2></button><span class="label">${l.length} ${l.length === 1 ? 'Termin' : 'Termine'}</span></div>

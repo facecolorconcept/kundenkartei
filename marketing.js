@@ -609,6 +609,7 @@
     if (FCC.prompterLaden) { try { await FCC.prompterLaden(); } catch (e) {} }
     const V = { start: vStart, treue: vTreue, aktionen: vAktionen, gutscheine: vGutscheine, zahlen: vZahlen, bewertungen: vBewertungen, wieder: vWieder, empfehlungen: vEmpf, partner: vPartner, brows: vBrows, prompter: vPrompter };
     (V[st.v] || vStart)(el);
+    if (FCC.listen) FCC.listen.tabellen(el, st.v);
     el.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { st.v = b.dataset.mv; render(); window.scrollTo(0, 0); });
     el.querySelectorAll('[data-hilfe]').forEach(b => b.onclick = () => FCC.hilfe && FCC.hilfe(b.dataset.hilfe));
   }

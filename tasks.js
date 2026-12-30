@@ -29,9 +29,11 @@
   }
 
   let cache = null, laden = null, fehler = '', alle = false;
+  const F = { q: '', g: '', wahl: null }; // Suche, Filter und Auswahl in der Übersicht
   const hooks = new Set();
   function neuZeichnen() {
     hooks.forEach(f => { try { f(); } catch (e) {} });
+    if (FCC.danachNeu) FCC.danachNeu();
     // Übersicht neu aufbauen, damit „Jetzt dran“ Punkte mit offener Aufgabe ausblendet
     if (FCC.current && FCC.current() === 'uebersicht' && FCC.renderUebersicht) FCC.renderUebersicht();
   }
@@ -68,6 +70,7 @@
     return laden;
   }
   FCC.aufgabenNeuLaden = () => holen(true);
+  FCC.aufgabenHolen = () => holen();
 
   function gruppe(a) {
     const h = heute();
@@ -81,10 +84,10 @@
   const sortiert = l => [...l].sort((a, b) => gruppe(a)[0] - gruppe(b)[0] || (a.due || '9').localeCompare(b.due || '9') || a.titel.localeCompare(b.titel, 'de'));
   const kundin = id => id ? Store.list(true).find(e => e.id === id) : null;
 
-  function zeile(a, mitKundin) {
+  function zeile(a, mitKundin, wahl) {
     const g = gruppe(a); const k = mitKundin ? kundin(a.k) : null;
     const sev = g[0] === 0 ? 'bad' : g[0] === 1 ? 'warn' : g[0] === 2 ? 'due' : '';
-    return `<li class="aufg"><button class="tick" data-tick="${esc(a.id)}" aria-label="Erledigt: ${esc(a.titel)}" title="Erledigt"></button>
+    return `<li class="aufg">${wahl ? `<label class="aufg-w"><input type="checkbox" data-wahl="${esc(a.id)}" aria-label="${esc(a.titel)} ankreuzen" ${wahl.has(a.id) ? 'checked' : ''}></label>` : ''}<button class="tick" data-tick="${esc(a.id)}" aria-label="Erledigt: ${esc(a.titel)}" title="Erledigt"></button>
       <button class="who" data-edit="${esc(a.id)}"><b>${esc(a.titel)}</b><span class="cmeta"><span class="when ${sev}">${esc(a.due ? g[1] + (g[0] > 2 ? ' · ' + fmt(a.due) : '') : 'Ohne Datum')}</span>${a.r ? ' · Erinnerung ' + esc(fmtZeit(a.r)) : ''}</span></button>
       ${k ? `<button class="btn ghost small" data-kunde="${esc(k.id)}">${esc(name(k))}</button>` : ''}</li>`;
   }
@@ -96,7 +99,10 @@
     const draw = () => {
       if (!document.body.contains(el)) { hooks.delete(draw); return; }
       const c = opt.kunde;
-      const l = sortiert((cache || []).filter(a => !c || a.k === c.id));
+      const ganz = (cache || []).filter(a => !c || a.k === c.id);
+      if (F.wahl) [...F.wahl].forEach(id => { if (!ganz.some(a => a.id === id)) F.wahl.delete(id); });
+      const fz = !c && ganz.length > 5, W = c ? null : F.wahl;
+      const l = sortiert(ganz.filter(a => !fz || ((!F.g || (F.g === 'heute' ? gruppe(a)[0] <= 1 : F.g === 'woche' ? gruppe(a)[0] <= 3 : gruppe(a)[0] === 5)) && F.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => (a.titel + ' ' + a.notiz + ' ' + (a.k ? name(kundin(a.k) || {}) : '')).toLowerCase().includes(w)))));
       const max = c ? 20 : 7;
       const zeigen = alle || c ? l : l.slice(0, max);
       const offen = l.filter(a => gruppe(a)[0] <= 1).length;
@@ -105,13 +111,17 @@
           <div class="row">${!c && cache ? `<span class="label">${offen ? offen + ' heute fällig' : l.length + ' offen'}</span>` : ''}<button class="btn small" data-neu>+ Aufgabe</button></div></div>
         ${fehler ? `<div class="banner"><span>${esc(fehler)}</span></div>` : ''}
         ${!cache ? '<p class="cmeta" style="margin-top:10px">Aufgaben werden geladen …</p>'
-          : l.length ? `<ul class="todo">${zeigen.map(a => zeile(a, !c)).join('')}</ul>${!c && l.length > max ? `<button class="btn ghost small" data-alle style="margin-top:8px">${alle ? 'Weniger anzeigen' : `Alle ${l.length} anzeigen`}</button>` : ''}`
+          : ganz.length ? `${fz ? `<input class="search" type="search" data-fq placeholder="Aufgabe oder Kundin suchen" aria-label="Aufgaben suchen" value="${esc(F.q)}" style="margin-top:12px"><div class="row between"><div class="chips">${[['', 'Alle'], ['heute', 'Heute fällig'], ['woche', 'Diese Woche'], ['ohne', 'Ohne Datum']].map(([k, t]) => `<button type="button" class="chip ${F.g === k ? 'on' : ''}" data-fg="${k}" aria-pressed="${F.g === k}">${t}</button>`).join('')}</div><button type="button" class="btn ghost small" data-mehrere>${W ? 'Auswahl beenden' : 'Mehrere auswählen'}</button></div>` : ''}${l.length ? '' : '<p class="empty">Keine Aufgabe passt dazu.</p>'}<ul class="todo">${zeigen.map(a => zeile(a, !c, W)).join('')}</ul>${W ? FCC.listen.leiste(W, zeigen.map(a => a.id)) : ''}${!c && l.length > max ? `<button class="btn ghost small" data-alle style="margin-top:8px">${alle ? 'Weniger anzeigen' : `Alle ${l.length} anzeigen`}</button>` : ''}`
           : `<p class="cmeta" style="margin-top:10px">${c ? 'Keine offene Aufgabe zu dieser Kundin.' : 'Nichts offen. Aufgaben aus Gmail und Google Tasks erscheinen hier automatisch.'}</p>`}
         ${c ? `<details class="folge"><summary>Folgetermin merken</summary><p class="cmeta" style="margin:6px 0 0">Ein Tipp füllt die Aufgabe vor, mit Erinnerung 1 Tag vorher.</p><div class="chips">${FOLGE.filter(f => !l.some(a => a.t === f.t)).map(f => `<button class="chip add" data-folge="${f.t}">${esc(f.l)} · in ${dauer(f.tage)}</button>`).join('')}</div></details>` : ''}
       </div>`;
       el.querySelectorAll('[data-folge]').forEach(b => b.onclick = () => FCC.folgeAnlegen(c, FOLGE.find(f => f.t === b.dataset.folge)));
       el.querySelectorAll('[data-hilfe]').forEach(b => b.onclick = () => FCC.hilfe && FCC.hilfe(b.dataset.hilfe));
       el.querySelector('[data-neu]').onclick = () => blatt(null, c);
+      const fq = el.querySelector('[data-fq]'); if (fq) fq.oninput = () => { F.q = fq.value; const p = fq.selectionStart; draw(); const n = el.querySelector('[data-fq]'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} } };
+      el.querySelectorAll('[data-fg]').forEach(b => b.onclick = () => { F.g = b.dataset.fg; draw(); });
+      const mh = el.querySelector('[data-mehrere]'); if (mh) mh.onclick = () => { F.wahl = F.wahl ? null : new Set(); draw(); };
+      if (W) FCC.listen.binden(el, W, zeigen.map(a => a.id), draw, () => mehrere([...W]));
       el.querySelectorAll('[data-alle]').forEach(b => b.onclick = () => { if (!c) { alle = !alle; draw(); } });
       el.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => blatt((cache || []).find(a => a.id === b.dataset.edit), c));
       el.querySelectorAll('[data-kunde]').forEach(b => b.onclick = () => FCC.openCustomer && FCC.openCustomer(b.dataset.kunde));
@@ -133,6 +143,22 @@
       neuZeichnen();
       FCC.toast && FCC.toast('Erledigt: ' + a.titel);
     } catch (e) { btn.disabled = false; btn.classList.remove('on'); FCC.toast && FCC.toast(e.message, true); }
+  }
+
+  // Mehrere Aufgaben auf einmal: verschieben oder abhaken. Eine Erinnerung wandert um dieselben Tage mit.
+  function mehrere(ids) {
+    const l = ids.map(id => (cache || []).find(a => a.id === id)).filter(Boolean);
+    FCC.listen.fenster({ titel: 'Aufgaben ändern', zeilen: l.map(a => ({ id: a.id, name: a.titel, zusatz: a.due ? 'fällig ' + fmt(a.due) : 'ohne Datum' })),
+      aktionen: [{ id: 'due', l: 'Auf anderen Tag verschieben', art: 'datum', vor: plus(heute(), 1), hinweis: 'Erinnerungen aufs Handy wandern mit.' }, { id: 'ok', l: 'Als erledigt abhaken', hinweis: 'Die Aufgaben sind danach auch in Google Tasks erledigt.' }],
+      async tun(was, w, z) {
+        const a = cache.find(x => x.id === z.id); if (!a) throw new Error('Die Aufgabe gibt es nicht mehr.');
+        if (was === 'ok') { await Store.aufgabeAendern(a.liste, a.id, { status: 'completed' }); if (a.e && a.r && a.r > jetzt()) { try { await Store.erinnerungWeg(a.e); } catch (e) {} } if (FCC.aufgabeErledigt) { try { await FCC.aufgabeErledigt(a); } catch (e) {} } cache = cache.filter(x => x.id !== a.id); return; }
+        const n = { ...a, due: w }; const alt = a.e;
+        if (a.e && a.r && a.due) { const t = Math.round((new Date(w + 'T12:00') - new Date(a.due + 'T12:00')) / 864e5); n.r = plus(a.r.slice(0, 10), t) + a.r.slice(10); if (n.r > jetzt()) n.e = await Store.erinnerung('Erinnerung: ' + a.titel + (kundin(a.k) ? ' (' + name(kundin(a.k)) + ')' : ''), n.r, `Aufgabe aus der Kundenkartei, fällig am ${fmt(w)}.\n${APP}`); else { n.e = ''; n.r = ''; } }
+        try { await Store.aufgabeAendern(a.liste, a.id, schreiben(n)); } catch (e) { if (n.e && n.e !== alt) { try { await Store.erinnerungWeg(n.e); } catch (x) {} } throw e; }
+        if (alt && alt !== n.e) { try { await Store.erinnerungWeg(alt); } catch (e) {} }
+        Object.assign(a, n);
+      }, fertig(ok) { if (F.wahl) ok.forEach(id => F.wahl.delete(id)); if (F.wahl && !F.wahl.size) F.wahl = null; neuZeichnen(); } });
   }
 
   // ---------- Aufgabe anlegen / ändern ----------
@@ -226,7 +252,8 @@
   FCC.neueAufgabe = (kunde, titel, t, notiz) => blatt(null, kunde, { titel: titel || '', t: t || '', notiz: notiz || '' });
 
   const st = document.createElement('style');
-  st.textContent = '.aufg .tick{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--rose);background:transparent;flex-shrink:0;padding:0;position:relative}' +
+  st.textContent = '.aufg-w{display:flex;align-items:center;justify-content:center;min-width:36px;min-height:44px}.aufg-w input{width:20px;height:20px;accent-color:var(--rose)}' +
+    '.aufg .tick{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--rose);background:transparent;flex-shrink:0;padding:0;position:relative}' +
     '.qhelp{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:13px;font-weight:600;padding:0;line-height:1;flex-shrink:0}.qhelp:hover{color:var(--rose-ink);border-color:var(--rose)}' +
     '.folge{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.folge summary{cursor:pointer;color:var(--rose-ink);font-weight:500;min-height:32px}' +
     '.aufg .tick:hover,.aufg .tick.on{background:var(--rose-soft)}' +

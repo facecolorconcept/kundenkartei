@@ -311,6 +311,9 @@
   FCC.rechnungPdf = pdfBauen; // für Tests
   // Für andere Module (Marketing): Rechnung mit Vorlage öffnen, Preisliste lesen
   FCC.rechnungNeu = v => bearbeiten(v);
+  FCC.rechnungAusBehandlung = (kid, bid) => ausBehandlung(kid, bid);
+  // Braucht diese Behandlung noch eine Rechnung? (Karte „Nach der Behandlung“)
+  FCC.rechnungOffen = (kid, b) => !b.tfp && !!D && !hatRechnung(kid, b.id) && (D.einst.seit ? b.d >= D.einst.seit : b.d >= plusTage(heute(), -3));
   FCC.rechnungLeistungen = () => (D ? D.einst.leistungen : PREISE);
 
   async function pdfAblegen(r) {
@@ -427,7 +430,7 @@
   }
 
   // ---------- Bausteine der Oberfläche ----------
-  const st = { filter: 'alle', zr: 'jahr', such: '', sort: 'nr', dir: -1, gruppe: 'PMU' };
+  const st = { filter: 'alle', zr: 'jahr', such: '', sort: 'nr', dir: -1, gruppe: 'PMU', wahl: new Set() };
   const ZR = [['monat', 'Dieser Monat'], ['vormonat', 'Letzter Monat'], ['jahr', 'Dieses Jahr'], ['alles', 'Alles']];
   function zeitraum(k) {
     const h = new Date(), y = h.getFullYear(), m = h.getMonth();
@@ -469,6 +472,8 @@
     const r = JSON.parse(JSON.stringify(vorlage || {}));
     r.id = r.id || uid(); r.typ = 'rechnung'; r.pos = r.pos || []; r.kunde = r.kunde || {}; r.leistungsdatum = r.leistungsdatum || heute();
     if (r.zahlart === undefined) r.zahlart = r.bezahlt ? r.bezahlt.art : 'Karte (SumUp)';
+    let ANZ = {}; try { ANZ = (FCC.anzahlungenLaden && await FCC.anzahlungenLaden()) || {}; } catch (e) {}
+    const ortsTag = s => { const d = new Date(s); return isNaN(d) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     let akte = null; // volle Akte, falls die Anschrift dort nachgetragen werden soll
     const s = sheet(r.nr ? r.nr : (testAn() ? 'Neue Testrechnung' : 'Neue Rechnung'), testAn() ? 'Testmodus' : 'Rechnung', '<div id="reInhalt"></div>',
       `<button class="btn ghost" id="reEntwurf">Als Entwurf speichern</button><button class="btn" id="reFertig">Abschließen</button>`);
@@ -487,6 +492,8 @@
       const treffer = q.trim().length ? Store.list(true).filter(e => !e.nurKontakt && kname(e).toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6) : [];
       const sum = summe(r.pos);
       const fe = fehlt(r);
+      // Anzahlung aus dem Kalender: nur zeigen, wenn Kundin und Tag genau passen
+      const anzahl = r.kid && !r.gutscheinVerkauf ? Object.values(ANZ).find(a => a && a.kunde === r.kid && a.erhalten && a.betrag > 0 && ortsTag(a.start) === r.leistungsdatum) : null;
       // Vorschläge aus den Bögen der gewählten Kundin
       const e = r.kid && Store.list(true).find(x => x.id === r.kid);
       const vorschl = e ? (e.b || []).filter(b => !b.tfp && !hatRechnung(e.id, b.id) && !r.pos.length && b.d >= (D.einst.seit || plusTage(heute(), -60))).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 3) : [];
@@ -521,6 +528,7 @@
           ${FCC.gutscheinPruefen && !testAn() ? (r.gutschein ? `<div class="banner"><span>Gutschein <b>${esc(r.gutschein.nr)}</b> eingelöst: ${esc(eur(r.gutschein.betrag))}</span><button type="button" class="btn ghost small" id="reGsWeg">Entfernen</button></div>`
             : r.gutscheinVerkauf ? '' : `<div class="row" style="margin-top:12px"><div class="field" style="flex:0 1 200px"><label for="reGs">Gutschein einlösen</label><input id="reGs" placeholder="z. B. G-2026-001" autocomplete="off"></div><button type="button" class="btn ghost small" id="reGsOk" style="align-self:flex-end">Einlösen</button></div>`) : ''}
         </div>
+        ${anzahl ? `<div class="wrap"><div class="banner"><span><b>${esc(eur(anzahl.betrag))} Anzahlung</b> hast du am ${fmt(anzahl.erhalten)} schon bekommen (steht im Kalender).${sum > anzahl.betrag ? ` Heute kassierst du noch ${esc(eur(sum - anzahl.betrag))}.` : ''} Die Rechnung lautet auf den vollen Betrag.</span></div></div>` : ''}
         <div class="wrap sec re-summe"><span>Gesamtbetrag</span><b>${esc(eur(sum))}</b></div>
         <div class="wrap"><p class="cmeta" style="margin:12px 0 0">${fe.length ? 'Zum Abschließen fehlt noch: ' + esc(fe.join(', ')) + '.' : 'Alles da. Beim Abschließen bekommt die Rechnung ihre Nummer und lässt sich danach nicht mehr ändern, nur stornieren.'}</p></div>`;
       binden();
@@ -887,6 +895,16 @@
     zeichnen();
   }
 
+  // Mehrere offene Rechnungen auf einmal als bezahlt abhaken. Inhalt und Nummer der Rechnungen bleiben unverändert.
+  function mehrereBezahlt() {
+    const l = [...st.wahl].map(finde).filter(Boolean);
+    FCC.listen.fenster({ titel: 'Als bezahlt abhaken', zeilen: l.map(r => ({ id: r.id, name: `${r.nr} · ${eur(r.summe)}`, zusatz: (r.kunde || {}).name || '' })),
+      aktionen: ZAHLARTEN.map(z => ({ id: z, l: ZA_FRAGE[z] || z, art: 'datum', vor: heute(), max: heute(), hinweis: 'Trag den Tag ein, an dem das Geld bei dir war. Er zählt für die Steuer. War es bei jeder Rechnung ein anderer Tag, hak sie einzeln ab.',
+        passt: x => { const r = finde(x.id); return !r || !istOffen(r) ? 'Nicht mehr offen' : ''; } })),
+      async tun(art, tag, z) { const r = finde(z.id); if (!r || !istOffen(r)) throw new Error('Nicht mehr offen.'); await alsBezahlt(z.id, art, tag); },
+      fertig(ok) { ok.forEach(id => st.wahl.delete(id)); nachAenderung(); } });
+  }
+
   // ---------- Hauptansicht ----------
   async function render() {
     const el = document.getElementById('mod-rechnungen'); if (!el) return;
@@ -903,6 +921,8 @@
     const key = { nr: r => r.nr ? r.nr : '~' + rDatum(r), d: rDatum, n: r => String((r.kunde || {}).name || '').toLowerCase(), b: r => summe(r.pos), s: r => status(r) };
     l.sort((a, b) => { const x = key[st.sort](a), y = key[st.sort](b); return (x < y ? -1 : x > y ? 1 : 0) * st.dir; });
     const pfeil = k => st.sort === k ? (st.dir > 0 ? ' ↑' : ' ↓') : '';
+    [...st.wahl].forEach(id => { const r = finde(id); if (!r || !istOffen(r)) st.wahl.delete(id); });
+    const wIds = l.filter(istOffen).map(r => r.id);
     const einrichten = !D.einst.steuernr || !D.einst.iban;
     // Behandlungen ohne Rechnung (seit Start des Moduls)
     const ohne = D.einst.seit ? Store.list(false).flatMap(e => ohneRechnung(e).map(b => ({ e, b }))) : [];
@@ -929,12 +949,14 @@
         <div class="row between"><div class="chips" style="margin:0">${[['alle', 'Alle'], ['offen', 'Offen'], ['bezahlt', 'Bezahlt'], ['entwurf', 'Entwürfe'], ['storniert', 'Storniert']].map(([k, t]) => `<button type="button" class="chip ${st.filter === k ? 'on' : ''}" data-filter="${k}" aria-pressed="${st.filter === k}">${esc(t)}</button>`).join('')}</div>
           <select id="reZr" aria-label="Zeitraum" class="re-select">${ZR.map(([k, t]) => `<option value="${k}" ${st.zr === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
         <input class="search" id="reSuch" type="search" placeholder="Nummer, Name, Leistung oder Betrag" value="${esc(st.such)}" style="margin-top:12px">
-        ${l.length ? `<div style="overflow-x:auto"><table class="ktab re-liste"><thead><tr>
-            <th><button type="button" data-sort="nr">Nr.${pfeil('nr')}</button></th><th><button type="button" data-sort="d">Datum${pfeil('d')}</button></th><th><button type="button" data-sort="n">Kundin${pfeil('n')}</button></th><th class="re-r"><button type="button" data-sort="b">Betrag${pfeil('b')}</button></th><th><button type="button" data-sort="s">Status${pfeil('s')}</button></th></tr></thead>
-          <tbody>${l.map(r => `<tr data-r="${esc(r.id)}" tabindex="0"><td>${esc(r.nr || 'Entwurf')}</td><td>${fmt(rDatum(r))}</td><td>${esc((r.kunde || {}).name || '–')}<span class="re-nrm">${esc(r.nr || 'Entwurf')} · ${fmt(rDatum(r))}</span></td><td class="re-r">${esc(eur(r.nr ? r.summe : summe(r.pos)))}</td><td>${pill(r)}</td></tr>`).join('')}</tbody>
-          <tfoot><tr><td colspan="3"><b>Summe</b></td><td class="re-r"><b>${esc(eur(l.filter(r => r.nr).reduce((a, r) => a + r.summe, 0)))}</b></td><td></td></tr></tfoot></table></div>`
+        ${l.length ? `<div style="overflow-x:auto"><table class="ktab re-liste ${wIds.length ? 'mit-x' : ''}"><thead><tr>
+            ${wIds.length ? FCC.listen.kopf(wIds, st.wahl) : ''}<th><button type="button" data-sort="nr">Nr.${pfeil('nr')}</button></th><th><button type="button" data-sort="d">Datum${pfeil('d')}</button></th><th><button type="button" data-sort="n">Kundin${pfeil('n')}</button></th><th class="re-r"><button type="button" data-sort="b">Betrag${pfeil('b')}</button></th><th><button type="button" data-sort="s">Status${pfeil('s')}</button></th></tr></thead>
+          <tbody>${l.map(r => `<tr data-r="${esc(r.id)}" tabindex="0">${wIds.length ? FCC.listen.zelle(istOffen(r) ? r.id : '', st.wahl, r.nr || '') : ''}<td>${esc(r.nr || 'Entwurf')}</td><td>${fmt(rDatum(r))}</td><td>${esc((r.kunde || {}).name || '–')}<span class="re-nrm">${esc(r.nr || 'Entwurf')} · ${fmt(rDatum(r))}</span></td><td class="re-r">${esc(eur(r.nr ? r.summe : summe(r.pos)))}</td><td>${pill(r)}</td></tr>`).join('')}</tbody>
+          <tfoot><tr>${wIds.length ? '<td class="bh-x"></td>' : ''}<td colspan="3"><b>Summe</b></td><td class="re-r"><b>${esc(eur(l.filter(r => r.nr).reduce((a, r) => a + r.summe, 0)))}</b></td><td></td></tr></tfoot></table></div>`
           : `<p class="empty">${alle.length ? 'Keine Rechnungen für diese Auswahl.' : 'Noch keine Rechnung. Tippe auf „Neue Rechnung“ oder schreib sie direkt aus der Akte.'}</p>`}
+        ${FCC.listen.leiste(st.wahl, wIds, st.wahl.size ? eur([...st.wahl].reduce((a, id) => a + (finde(id) || { summe: 0 }).summe, 0)) : '')}
       </div>`;
+    FCC.listen.binden(el.querySelector('#reTab'), st.wahl, wIds, render, mehrereBezahlt);
     const $$ = s => el.querySelectorAll(s);
     el.querySelector('#reNeu').onclick = () => bearbeiten();
     el.querySelector('#reSu').onclick = () => sumupAbgleich();
@@ -972,7 +994,7 @@
     const extern = e ? (e.b || []).map(b => ({ ...b, x: externZu(e.id, b.id) })).filter(b => b.x) : [];
     el.innerHTML = `<div class="panel card">
       <div class="row between"><h2>Rechnungen</h2><button class="btn small" id="akReNeu">+ Rechnung</button></div>
-      ${ohne.slice(0, 3).map(b => `<div class="banner"><span>${esc(b.a)} am ${fmt(b.d)} hat noch keine Rechnung.</span><button class="btn small" data-akb="${esc(b.id)}">Rechnung schreiben</button></div>`).join('')}
+      ${ohne.filter(b => !(FCC.danachFuer && FCC.danachFuer(c) === b.id)).slice(0, 3).map(b => `<div class="banner"><span>${esc(b.a)} am ${fmt(b.d)} hat noch keine Rechnung.</span><button class="btn small" data-akb="${esc(b.id)}">Rechnung schreiben</button></div>`).join('')}
       ${meine.length ? `<ul class="docs">${meine.map(r => `<li><span><b>${esc(r.nr || 'Entwurf')}</b> · ${esc(eur(r.nr ? r.summe : summe(r.pos)))}<br><span class="cmeta">${fmt(rDatum(r))} · ${esc((r.pos || []).map(p => p.text).join(', '))}</span></span><span class="row" style="gap:8px;flex-wrap:nowrap">${pill(r)}<button class="btn ghost small" data-akr="${esc(r.id)}">${r.nr ? 'Ansehen' : 'Weiter'}</button></span></li>`).join('')}</ul>`
         : (ohne.length ? '' : '<p class="cmeta" style="margin:10px 0 0">Noch keine Rechnung in der Kartei.</p>')}
       ${(e ? e.b || [] : []).filter(b => b.tfp).map(b => `<p class="cmeta" style="margin:10px 0 0">${esc(b.a)} am ${fmt(b.d)}: TFP, keine Rechnung nötig.</p>`).join('')}
@@ -982,7 +1004,7 @@
     el.querySelectorAll('[data-akb]').forEach(b => b.onclick = () => ausBehandlung(c.id, b.dataset.akb));
     el.querySelectorAll('[data-akz]').forEach(b => b.onclick = async () => { b.disabled = true; try { await externZurueck(c.id, b.dataset.akz); } catch (err) { toast(err.message, true); b.disabled = false; } });
     el.querySelectorAll('[data-akr]').forEach(b => b.onclick = () => ansehen(b.dataset.akr));
-    FCC._reAkte = () => { if (document.body.contains(el)) FCC.rechnungKarte(c, el); else FCC._reAkte = null; };
+    FCC._reAkte = () => { if (document.body.contains(el)) { FCC.rechnungKarte(c, el); if (FCC.danachNeu) FCC.danachNeu(); } else FCC._reAkte = null; };
   };
 
   // ---------- Übersicht „Jetzt dran“ ----------

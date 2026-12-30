@@ -40,6 +40,7 @@
     const out = [
       c.telefon && 'Telefon: ' + c.telefon, c.email && 'E-Mail: ' + c.email, c.instagram && 'Instagram: @' + c.instagram,
       c.allergien && 'Allergien: ' + c.allergien, c.notiz && 'Notiz: ' + c.notiz,
+      ...(c.dokumente || []).filter(d => !d.formular).map(d => 'Dokument: ' + d.name),
       ...(c.notizen || []).map(n => 'Notiz: ' + n.text)
     ];
     (c.behandlungen || []).forEach(x => {
@@ -315,6 +316,21 @@
       return { fileId: r.id, name: r.name, link: r.webViewLink || '', datum: today() };
     },
 
+    // Dokumente einer Kundin (dokumente.js): ablegen, Name ändern, laden, in eine andere Akte legen, Text erkennen
+    async dokHoch(c, blob, name) {
+      if (!c.dokuId) await this.save(c);
+      const r = await this.upload({ name, parent: c.dokuId, mime: blob.type || 'application/octet-stream', data: blob });
+      return { fileId: r.id, link: r.webViewLink || '' };
+    },
+    async dokName(fileId, name) { await this.json(`${API}/files/${fileId}?fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }); },
+    async dokDatei(fileId) { return (await this.api(`${API}/files/${fileId}?alt=media`)).blob(); },
+    async dokZiehen(fileId, c) {
+      if (!c.dokuId) await this.save(c);
+      const alt = ((await this.json(`${API}/files/${fileId}?fields=parents`)).parents || []).filter(p => p !== c.dokuId);
+      await this.json(`${API}/files/${fileId}?fields=id&addParents=${encodeURIComponent(c.dokuId)}${alt.length ? '&removeParents=' + encodeURIComponent(alt.join(',')) : ''}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    },
+    async dokText(blob) { return this.texterkennung(blob, await this.adminOrdner()); },
+
     // In den Drive-Papierkorb legen (30 Tage wiederherstellbar), z. B. wenn eine Einwilligung zurückgezogen wurde
     async trash(fileId) {
       await this.api(`${API}/files/${fileId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
@@ -361,8 +377,8 @@
     async belegDatei(fileId) { return (await this.api(`${API}/files/${fileId}?alt=media`)).blob(); },
     // Texterkennung über das eigene Google Drive: Drive wandelt Foto oder PDF in ein vorübergehendes Textdokument um,
     // die Kartei liest den Text und löscht das Textdokument sofort wieder. Kein anderer Dienst bekommt den Beleg zu sehen.
-    async texterkennung(blob) {
-      const b = 'fcc' + Math.random().toString(36).slice(2); const ord = await this.belegOrdner('Eingang');
+    async texterkennung(blob, ordner) {
+      const b = 'fcc' + Math.random().toString(36).slice(2); const ord = ordner || await this.belegOrdner('Eingang');
       const meta = { name: '_Texterkennung (wird gelöscht)', mimeType: 'application/vnd.google-apps.document', parents: [ord] };
       const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: ${blob.type || 'image/jpeg'}\r\n\r\n`, blob, `\r\n--${b}--`]);
       let id = '';
@@ -604,6 +620,11 @@
     },
     async photoUrl(p) { return p.data || ''; },
     async addDoc(c, file) { return { fileId: 'demo_' + Date.now(), name: file.name, link: '', datum: today() }; },
+    async dokHoch(c, blob) { const id = 'demod_' + uid(); this.belege[id] = blob; return { fileId: id, link: '' }; },
+    async dokName() {},
+    async dokDatei(id) { if (!this.belege[id]) throw new Error('Im Beispielmodus ist die Datei nach dem Neuladen weg.'); return this.belege[id]; },
+    async dokZiehen() {},
+    async dokText() { await new Promise(r => setTimeout(r, 200)); return window.FCC_DEMO_TEXT || ''; },
     async trash() {},
     // Administration im Beispielmodus: nur im Browser
     async adminLesen(name, leer) { try { const v = JSON.parse(localStorage.getItem('fcc_demo_admin_' + name)); if (v != null) return v; } catch (e) {} return leer === undefined ? null : JSON.parse(JSON.stringify(leer)); },

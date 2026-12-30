@@ -138,6 +138,8 @@
         <button class="panel schnell-k" data-act="neu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.9-3.6 3.4-5.5 6.5-5.5s5.6 1.9 6.5 5.5M18.5 7v6M15.5 10h6"/></svg><span>Neue Kundin</span></button>
         <button class="panel schnell-k" data-act="beh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M8.5 11h7M8.5 15h5"/></svg><span>Behandlung dokumentieren</span></button>
         <button class="panel schnell-k" data-act="foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Vorher-Foto</span></button>
+        <button class="panel schnell-k" data-act="dok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/><path d="M12 17v-6M9.5 13.3 12 10.8l2.5 2.5"/></svg><span>Dokument ablegen</span></button>
+        <input type="file" id="schnellDok" accept="image/*,application/pdf,.pdf" multiple hidden>
         <input type="file" id="schnellFoto" accept="image/*" capture="user" hidden>
       </div>
 
@@ -191,6 +193,9 @@
     const nb = el.querySelector('[data-act="neu"]'); if (nb) nb.onclick = () => FCC.newCustomer && FCC.newCustomer();
     // Schnellstart: Kundin wählen, dann Akte mit „Termin heute“ bzw. Kamera
     const bb = el.querySelector('[data-act="beh"]'); if (bb) bb.onclick = () => kundinWaehlen('Behandlung dokumentieren', (e, zu) => { zu(); Promise.resolve(FCC.openCustomer(e.id)).then(() => { const s = document.getElementById('formSlot'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
+    // Papier fotografieren: Kundin, Art und Datum schlägt die Kartei aus dem Text vor
+    const db = el.querySelector('[data-act="dok"]'), di = el.querySelector('#schnellDok');
+    if (db) { db.onclick = () => di.click(); di.onchange = () => { const l = [...di.files]; di.value = ''; if (l.length) FCC.dokumentNeu(l); }; }
     const fb = el.querySelector('[data-act="foto"]'), fi = el.querySelector('#schnellFoto');
     if (fb) fb.onclick = () => kundinWaehlen('Vorher-Foto', (e, zu) => { fi.dataset.kid = e.id; zu(); fi.click(); });
     if (fi) fi.onchange = async () => {
@@ -269,10 +274,10 @@
     '.zl i{width:9px;height:9px;border-radius:50%;display:inline-block}' +
     '.todo li .btn.small{flex-shrink:0}' +
     '.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:700px){.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
-    '.schnell{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}' +
+    '.schnell{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}' +
     '.schnell-k{display:flex;align-items:center;gap:12px;padding:14px 16px;font:inherit;color:var(--ink);cursor:pointer;text-align:left;min-height:64px;transition:transform .15s,border-color .15s}' +
     '.schnell-k:hover{transform:translateY(-2px);border-color:var(--rose)}.schnell-k svg{width:28px;height:28px;color:var(--rose-ink);flex-shrink:0}.schnell-k span{font-weight:500;line-height:1.25}' +
-    '@media(max-width:520px){.schnell{gap:8px}.schnell-k{flex-direction:column;text-align:center;gap:6px;padding:12px 6px;font-size:13px}}';
+    '@media(max-width:820px){.schnell{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.schnell{gap:8px}.schnell-k{flex-direction:column;text-align:center;gap:6px;padding:12px 6px;font-size:13px}}';
   document.head.append(st);
 
   FCC.renderUebersicht = render;

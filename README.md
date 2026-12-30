@@ -4,4 +4,4 @@ Digitale Kundenkartei mit Ablage in Google Drive. Einrichtung: siehe [ANLEITUNG.
 
 Kundendaten liegen nie in diesem Projekt, sondern nur im Google Drive des Studios.
 
-Letztes Update: 30.12.2026 (Formulare, TFP, Behandlungen)
+Letztes Update: 30.12.2026, abends (Formulare, TFP, Behandlungen)

@@ -27,9 +27,12 @@
     const anz = FCC.anzahlungenLaden ? await FCC.anzahlungenLaden() : {};
     const kund = Store.list(true).filter(e => !e.nurKontakt);
     const alle = [];
-    kund.forEach(e => (e.b || []).forEach(b => alle.push({ e, b, d: b.d, a: b.a, p: zahl((b.r || {}).pr) })));
+    // TFP (kostenlos gegen Fotos) ist kein Umsatz und zählt auch nicht im Durchschnitt
+    const tfp = [];
+    kund.forEach(e => (e.b || []).forEach(b => { if (b.tfp) tfp.push(b); else alle.push({ e, b, d: b.d, a: b.a, p: zahl((b.r || {}).pr) }); }));
     const [von, bis] = zeitraum();
     const imZr = alle.filter(x => x.d >= von && x.d <= bis);
+    const tfpZr = tfp.filter(b => b.d >= von && b.d <= bis), tfpWert = tfpZr.reduce((a, b) => a + (zahl((b.r || {}).wt) || 0), 0);
     const mitP = imZr.filter(x => x.p != null), ohneP = imZr.filter(x => x.p == null);
     const summe = mitP.reduce((a, x) => a + x.p, 0);
     const anzL = Object.entries(anz || {}).map(([id, a]) => ({ id, ...a }));
@@ -59,6 +62,7 @@
         <button type="button" class="panel kpi tap" data-uzu="u-arten"><b>${mitP.length ? eur(summe / mitP.length) : '–'}</b><span>pro Behandlung im Schnitt</span></button>
         <button type="button" class="panel kpi tap" data-uohne="1" ${ohneP.length ? '' : 'disabled'}><b>${ohneP.length}</b><span>Behandlungen ohne Preis</span></button>
       </div>
+      ${tfpZr.length ? `<div class="banner"><span><b>${tfpZr.length} TFP-${tfpZr.length === 1 ? 'Behandlung' : 'Behandlungen'}</b>${tfpWert ? ` · üblicher Preis zusammen ${esc(eur(tfpWert))}` : ''} · nicht im Umsatz enthalten</span><button class="btn ghost small" data-utfp="1">Ansehen</button></div>` : ''}
       ${anzOffen.length ? `<div class="banner"><span><b>${anzOffen.length} ${anzOffen.length === 1 ? 'Anzahlung' : 'Anzahlungen'} offen</b> · ${esc(eur(anzOffen.reduce((a, x) => a + (x.betrag || 0), 0)))}: ${anzOffen.slice(0, 4).map(a => esc((a.titel || 'Termin') + ' am ' + fmt(String(a.start).slice(0, 10)))).join(', ')}${anzOffen.length > 4 ? ' …' : ''}</span><button class="btn ghost small" data-ukal="1">Im Kalender ansehen</button></div>` : ''}
       <div class="panel card">
         <div class="row between"><h2>Umsatz je Monat</h2><span class="label">letzte 12 Monate</span></div>
@@ -87,11 +91,12 @@
     $$('[data-hilfe]').forEach(b => b.onclick = () => FCC.hilfe && FCC.hilfe(b.dataset.hilfe));
     $$('[data-uzr]').forEach(b => b.onclick = () => { st.zr = b.dataset.uzr; neu(); });
     $$('[data-uzu]').forEach(b => b.onclick = () => { const t = document.getElementById(b.dataset.uzu); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-    $$('[data-uohne]').forEach(b => b.onclick = () => FCC.openList && FCC.openList('Behandlungen ohne Preis · ' + zrName, e => (e.b || []).some(x => x.d >= von && x.d <= bis && zahl((x.r || {}).pr) == null), 'zuletzt'));
-    $$('[data-umon]').forEach(b => b.onclick = () => { const m = mon.find(x => x.k === b.dataset.umon); FCC.openList && FCC.openList('Behandlungen im ' + (m ? m.lang : b.dataset.umon), e => (e.b || []).some(x => x.d.startsWith(b.dataset.umon)), 'zuletzt'); });
+    $$('[data-uohne]').forEach(b => b.onclick = () => FCC.openList && FCC.openList('Behandlungen ohne Preis · ' + zrName, e => (e.b || []).some(x => !x.tfp && x.d >= von && x.d <= bis && zahl((x.r || {}).pr) == null), 'zuletzt'));
+    $$('[data-umon]').forEach(b => b.onclick = () => { const m = mon.find(x => x.k === b.dataset.umon); FCC.openList && FCC.openList('Behandlungen im ' + (m ? m.lang : b.dataset.umon), e => (e.b || []).some(x => !x.tfp && x.d.startsWith(b.dataset.umon)), 'zuletzt'); });
     $$('[data-uart]').forEach(b => { const go = () => { st.art = b.dataset.uart; neu().then(() => { const t = document.getElementById('u-tab'); if (t && st.art) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }; b.onclick = go; b.onkeydown = ev => { if (ev.key === 'Enter') go(); }; });
     $$('[data-usort]').forEach(b => b.onclick = () => { const k = b.dataset.usort; if (st.sort === k) st.dir *= -1; else { st.sort = k; st.dir = k === 'd' || k === 'p' ? -1 : 1; } neu(); });
     $$('[data-ukid]').forEach(tr => { const go = () => FCC.openCustomer && FCC.openCustomer(tr.dataset.ukid); tr.onclick = go; tr.onkeydown = ev => { if (ev.key === 'Enter') go(); }; });
+    $$('[data-utfp]').forEach(b => b.onclick = () => FCC.behandlungenOeffnen && FCC.behandlungenOeffnen({ abr: ['tfp'] }));
     $$('[data-ukal]').forEach(b => b.onclick = () => FCC.show('kalender'));
     const su = el.querySelector('#uSuch');
     if (su) su.oninput = () => { st.such = su.value; const pos = su.selectionStart; neu().then(() => { const n = el.querySelector('#uSuch'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }); };

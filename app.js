@@ -127,6 +127,8 @@
     if (b.augen) Object.entries(EYE).forEach(([k, s]) => { const a = b.augen[k] || {}; const l = wert(a.L), r = wert(a.R); if (l || r) out.push([s.t, `links: ${l || '–'} · rechts: ${r || '–'}`]); });
     if (f) f.sections.forEach(s => s.items.forEach(it => { const roh = (b.daten || {})[it.k]; const v = it.date && roh ? fmt(roh) : wert(roh); if (v) out.push([it.l, v]); }));
     else Object.entries(b.daten || {}).forEach(([k, v]) => { if (wert(v)) out.push([k, wert(v)]); });
+    if (b.tfp) out.push(['Abrechnung', 'TFP, kostenlos gegen Fotos']);
+    if ((b.verlauf || []).length && FCC.behVerlaufText) out.push(['Geändert', FCC.behVerlaufText(b).join('; ')]);
     if ((b.daten || {}).dauer) out.push(['Dauer', b.daten.dauer + ' Minuten']);
     if ((b.check || []).length) out.push(['Checkliste', b.check.join(', ')]);
     if (b.naechstes) out.push(['Nächstes Mal anders', b.naechstes]);
@@ -394,7 +396,7 @@
           const f = FORMS[b.art];
           const sum = f ? f.summary(b.daten || {}).map(([k, v]) => k + ': ' + v).join(' · ') : '';
           return `<li><span class="tdate">${fmt(b.datum)}</span>
-            <span class="tmain"><b>${esc(b.art)}${b.nr ? ' · Nr. ' + esc(b.nr) : ''}</b>${(b.fotos || []).length ? ` <span class="cmeta">· ${b.fotos.length} Foto${b.fotos.length > 1 ? 's' : ''}</span>` : ''}<br><span class="cmeta">${esc(sum)}</span></span>
+            <span class="tmain"><b>${esc(b.art)}${b.nr ? ' · Nr. ' + esc(b.nr) : ''}</b>${b.tfp ? ' <span class="pill bh-tfp">TFP</span>' : ''}${(b.fotos || []).length ? ` <span class="cmeta">· ${b.fotos.length} Foto${b.fotos.length > 1 ? 's' : ''}</span>` : ''}<br><span class="cmeta">${esc(sum)}</span></span>
             <button class="btn ghost small" data-open="${esc(b.id)}">Ansehen</button></li>`;
         }).join('')}</ul>` : '<p class="empty">Noch keine Behandlung. Wähle oben die Behandlung aus.</p>'}
       </div>
@@ -638,6 +640,8 @@
     f.sections.forEach(s => s.items.forEach(it => { if (it.chips && !it.single) t.daten[it.k] = []; }));
     // Was die Kundin heute digital unterschrieben hat, ist in der Checkliste schon abgehakt
     if (FCC.formChecks) t.check = FCC.formChecks(c, art, t.datum).filter(x => f.checks.includes(x));
+    // TFP-Vertrag für heute unterschrieben: TFP ist schon ausgewählt
+    if (FCC.tfpVertrag && FCC.tfpVertrag(c, art, t.datum)) t.tfp = true;
     return t;
   }
 
@@ -650,6 +654,8 @@
     d.fotos = d.fotos || []; d.daten = d.daten || {}; d.check = d.check || [];
     alsListen(d, f);
     let uploading = 0;
+    const altNr = String(d.nr), alt = { datum: d.datum, tfp: !!d.tfp };
+    const sperre = !isNew && FCC.behSperre ? FCC.behSperre(c.id, { id: d.id, d: alt.datum }) : '';
 
     const has = (val, o) => Array.isArray(val) ? val.includes(o) : val === o;
 
@@ -712,11 +718,16 @@
     function body() {
       return `<div class="wrap sec">
           <div class="grid2">
-            <div class="field"><label for="t-datum">Datum</label><input id="t-datum" type="date" value="${esc(d.datum)}"></div>
+            <div class="field"><label for="t-datum">Datum</label><input id="t-datum" type="date" max="${today()}" value="${esc(d.datum)}" ${sperre ? 'disabled' : ''}></div>
             <div class="field"><label for="t-nr">Behandlung Nr.</label><input id="t-nr" inputmode="numeric" value="${esc(d.nr)}"></div>
             <div class="field"><label for="d-dauer">Dauer in Minuten</label><input id="d-dauer" data-dk="dauer" inputmode="numeric" placeholder="${prev && prev.daten && prev.daten.dauer ? 'zuletzt: ' + esc(prev.daten.dauer) : 'z. B. 60'}" value="${esc(d.daten.dauer || '')}"></div>
-            <div class="field"><label for="d-preis">Preis in €</label><input id="d-preis" data-dk="preis" inputmode="decimal" placeholder="${prev && prev.daten && prev.daten.preis ? 'zuletzt: ' + esc(prev.daten.preis) : 'z. B. 350'}" value="${esc(d.daten.preis || '')}"></div>
+            <div class="field"><label for="d-preis">${d.tfp ? 'Üblicher Preis in € (nur zur Info)' : 'Preis in €'}</label><input id="d-preis" data-dk="preis" inputmode="decimal" placeholder="${prev && prev.daten && prev.daten.preis ? 'zuletzt: ' + esc(prev.daten.preis) : 'z. B. 350'}" value="${esc(d.daten.preis || '')}"></div>
           </div>
+          <div class="field" style="margin-top:12px"><span class="flabel">Abrechnung</span><div class="chips" style="margin-top:0">
+            <button type="button" class="chip ${d.tfp ? '' : 'on'}" data-tfp="0" aria-pressed="${!d.tfp}" ${sperre ? 'disabled' : ''}>Kundin bezahlt</button><button type="button" class="chip ${d.tfp ? 'on' : ''}" data-tfp="1" aria-pressed="${!!d.tfp}" ${sperre ? 'disabled' : ''}>TFP (kostenlos gegen Fotos)</button></div></div>
+          ${sperre ? `<p class="cmeta" style="margin:8px 0 0">Datum und Abrechnung sind gesperrt. ${esc(sperre)}</p>` : ''}
+          ${(d.verlauf || []).length ? `<p class="cmeta" style="margin:8px 0 0">${FCC.behVerlaufText(d).map(esc).join('<br>')}</p>` : ''}
+          ${d.tfp && FCC.tfpHinweis ? FCC.tfpHinweis(c, art, d.datum) : ''}
           ${FCC.formBanner ? FCC.formBanner(c, art) : ''}
           ${prev ? `<div class="banner"><span>Letzte ${esc(art)}-Behandlung am ${fmt(prev.datum)}.${prev.naechstes ? ' <b>Nächstes Mal anders:</b> ' + esc(prev.naechstes) : ''}</span><button type="button" class="btn small" id="takeOver">Werte übernehmen</button></div>
           <div class="legend"><span class="dot prev"></span> gestrichelt = so war es beim letzten Mal</div>` : ''}
@@ -756,6 +767,9 @@
     function redraw(fn) { readInputs(); fn(); draw(); }
 
     function bind() {
+      $$('[data-tfp]').forEach(b => b.onclick = () => redraw(() => { if (b.dataset.tfp === '1') d.tfp = true; else delete d.tfp; }));
+      // Anderes Datum: Häkchen aus Formularen und der Hinweis zum TFP-Vertrag richten sich nach dem neuen Tag
+      $('#t-datum').onchange = () => { const vorher = d.datum; redraw(() => { if (isNew && FCC.formChecks && vorher !== d.datum) { const a = FCC.formChecks(c, art, vorher), n = FCC.formChecks(c, art, d.datum).filter(x => f.checks.includes(x)); d.check = [...new Set([...d.check.filter(x => !a.includes(x)), ...n])]; } }); };
       $$('.dot[data-eye]').forEach(b => b.onclick = () => redraw(() => {
         const { k, eye, o } = b.dataset;
         umschalten(d.augen[k][eye], o);
@@ -830,17 +844,27 @@
       $('#save').onclick = e => {
         if (uploading) { toast('Bitte warten, bis das Foto hochgeladen ist.'); return; }
         readInputs();
+        const datumNeu = d.datum !== alt.datum, tfpNeu = !!d.tfp !== alt.tfp;
+        if ((isNew || datumNeu) && FCC.behDatumOk && !FCC.behDatumOk(d.datum)) { toast('Bitte ein gültiges Datum bis heute eintragen.', true); return; }
         busy(e.currentTarget, 'Speichert …', async () => {
+          if (!isNew && (datumNeu || tfpNeu) && FCC.behSperre) {
+            await FCC.behRechnungenFrisch();
+            const s = FCC.behSperre(c.id, { id: d.id, d: alt.datum }); if (s) throw new Error('Nicht gespeichert. ' + s);
+          }
           const i = c.behandlungen.findIndex(b => b.id === d.id);
           const before = clone(c);
-          if (i >= 0) c.behandlungen[i] = d; else c.behandlungen.push(d);
+          const sp = clone(d); // erst die Kopie ändern, damit ein zweiter Versuch nach einem Fehler sauber bleibt
+          if (!isNew && FCC.behVermerk) FCC.behVermerk(sp, alt);
+          if (i >= 0) c.behandlungen[i] = sp; else c.behandlungen.push(sp);
+          if ((isNew || datumNeu) && String(d.nr) === altNr && FCC.behNummern) FCC.behNummern(c.behandlungen, art);
           if ((d.check.includes('Fragebogen unterschrieben') || d.check.includes('Einwilligung unterschrieben')) && !c.fragebogen) c.fragebogen = d.datum;
           try { await Store.save(c); }
           catch (err) { Object.assign(c, before); throw err; }
-          if (isNew && FCC.pflegeMail && FCC.pflegeSchluessel && FCC.pflegeSchluessel(d).length) pflegeHinweis = { cid: c.id, bid: d.id };
+          // Nachgetragene ältere Termine: keine Pflegehinweise und kein Folgetermin in der Vergangenheit vorschlagen
+          if (isNew && d.datum >= addDays(-14) && FCC.pflegeMail && FCC.pflegeSchluessel && FCC.pflegeSchluessel(d).length) pflegeHinweis = { cid: c.id, bid: d.id };
           if (isNew && FCC.folgeFuer) {
             const f = FCC.folgeFuer(d);
-            folgeHinweis = f && !(FCC.aufgabeVorhanden && FCC.aufgabeVorhanden(c.id, f.t)) ? { cid: c.id, f } : null;
+            folgeHinweis = f && f.due >= today() && !(FCC.aufgabeVorhanden && FCC.aufgabeVorhanden(c.id, f.t)) ? { cid: c.id, f } : null;
           }
           close(); render(); toast('Bogen gespeichert');
         }).catch(() => {});
@@ -953,6 +977,8 @@
   // Modul „Kundenkartei“ anmelden. Andere Bereiche (z. B. die Übersicht) können darüber Kundinnen öffnen.
   window.FCC = window.FCC || {};
   FCC.openCustomer = id => { FCC.show('kartei'); return openCustomer(id); };
+  // Nach Änderungen in der Liste „Behandlungen“: die offene Akte neu lesen, sonst würde sie beim nächsten Speichern den alten Stand zurückschreiben
+  FCC.akteNeuLesen = async ids => { if (activeId && ids.includes(activeId)) await openCustomer(activeId); };
   FCC.showPhoto = showPhoto;
   FCC.bogenZeilen = FCC_BOGEN_ZEILEN;
   FCC.toast = toast;

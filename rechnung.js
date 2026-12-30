@@ -410,11 +410,20 @@
   // Liegt bei den echten Rechnungen als extern["Akte|Behandlung"] = { nr, am }. Zählt nicht als Einnahme.
   const externZu = (kid, bid) => (ECHT && ECHT.extern && ECHT.extern[kid + '|' + bid]) || null;
   const hatRechnung = (kid, bid, Q) => !!externZu(kid, bid) || (Q || D).liste.some(r => r.kid === kid && r.bid === bid && r.typ !== 'storno' && (!r.storniert || r.storniert.neu === false));
+  // Gehört zu dieser Behandlung eine echte Rechnung? Sperrt Datum und TFP in Bogen und Liste (behandlungen.js).
+  // Rechnungen ohne Verknüpfung zählen, wenn Kundin und Datum gleich sind. Testrechnungen zählen nie.
+  FCC.rechnungZu = (kid, b) => {
+    if (!ECHT || !kid || !b) return null;
+    const r = ECHT.liste.find(r => r.kid === kid && r.typ !== 'storno' && (!r.storniert || r.storniert.neu === false) && (r.bid ? r.bid === b.id : !r.gutscheinVerkauf && !!r.leistungsdatum && r.leistungsdatum === b.d));
+    if (r) return { nr: r.nr || '', entwurf: !r.nr, storniert: !!r.storniert };
+    const x = externZu(kid, b.id);
+    return x ? { nr: x.nr || '', extern: true } : null;
+  };
   // Behandlungen seit Start des Moduls ohne Rechnung (alte Lexware-Zeit bleibt außen vor)
   function ohneRechnung(e, Q) {
     Q = Q || D;
     if (!Q || !Q.einst.seit) return [];
-    return (e.b || []).filter(b => b.d >= Q.einst.seit && b.d <= heute() && !hatRechnung(e.id, b.id, Q));
+    return (e.b || []).filter(b => !b.tfp && b.d >= Q.einst.seit && b.d <= heute() && !hatRechnung(e.id, b.id, Q));
   }
 
   // ---------- Bausteine der Oberfläche ----------
@@ -480,7 +489,7 @@
       const fe = fehlt(r);
       // Vorschläge aus den Bögen der gewählten Kundin
       const e = r.kid && Store.list(true).find(x => x.id === r.kid);
-      const vorschl = e ? (e.b || []).filter(b => !hatRechnung(e.id, b.id) && !r.pos.length && b.d >= (D.einst.seit || plusTage(heute(), -60))).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 3) : [];
+      const vorschl = e ? (e.b || []).filter(b => !b.tfp && !hatRechnung(e.id, b.id) && !r.pos.length && b.d >= (D.einst.seit || plusTage(heute(), -60))).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 3) : [];
       s.$('#reInhalt').innerHTML = `${testAn() ? '<div class="wrap"><div class="banner re-test" style="margin-top:12px"><span><b>Testmodus:</b> Diese Rechnung bekommt eine TEST-Nummer, zählt nirgends und lässt sich später löschen.</span></div></div>' : ''}
         <div class="wrap sec"><h3><span class="n">1</span>Kundin</h3>
           ${k.name ? `<div class="re-kunde"><div><b>${esc(k.name)}</b><span class="cmeta">${esc([k.strasse, [k.plz, k.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ') || 'Anschrift fehlt noch')}</span></div><button class="btn ghost small" id="reKw">Andere Kundin</button></div>
@@ -959,13 +968,14 @@
     try { await FCC.rechnungenLaden(); } catch (e) { el.innerHTML = ''; return; }
     const meine = D.liste.filter(r => r.kid === c.id).sort((a, b) => String(rDatum(b)).localeCompare(rDatum(a)));
     const e = Store.list(true).find(x => x.id === c.id);
-    const ohne = e ? (D.einst.seit ? ohneRechnung(e) : (e.b || []).filter(b => b.d >= plusTage(heute(), -3) && !hatRechnung(e.id, b.id))) : [];
+    const ohne = e ? (D.einst.seit ? ohneRechnung(e) : (e.b || []).filter(b => !b.tfp && b.d >= plusTage(heute(), -3) && !hatRechnung(e.id, b.id))) : [];
     const extern = e ? (e.b || []).map(b => ({ ...b, x: externZu(e.id, b.id) })).filter(b => b.x) : [];
     el.innerHTML = `<div class="panel card">
       <div class="row between"><h2>Rechnungen</h2><button class="btn small" id="akReNeu">+ Rechnung</button></div>
       ${ohne.slice(0, 3).map(b => `<div class="banner"><span>${esc(b.a)} am ${fmt(b.d)} hat noch keine Rechnung.</span><button class="btn small" data-akb="${esc(b.id)}">Rechnung schreiben</button></div>`).join('')}
       ${meine.length ? `<ul class="docs">${meine.map(r => `<li><span><b>${esc(r.nr || 'Entwurf')}</b> · ${esc(eur(r.nr ? r.summe : summe(r.pos)))}<br><span class="cmeta">${fmt(rDatum(r))} · ${esc((r.pos || []).map(p => p.text).join(', '))}</span></span><span class="row" style="gap:8px;flex-wrap:nowrap">${pill(r)}<button class="btn ghost small" data-akr="${esc(r.id)}">${r.nr ? 'Ansehen' : 'Weiter'}</button></span></li>`).join('')}</ul>`
         : (ohne.length ? '' : '<p class="cmeta" style="margin:10px 0 0">Noch keine Rechnung in der Kartei.</p>')}
+      ${(e ? e.b || [] : []).filter(b => b.tfp).map(b => `<p class="cmeta" style="margin:10px 0 0">${esc(b.a)} am ${fmt(b.d)}: TFP, keine Rechnung nötig.</p>`).join('')}
       ${extern.map(b => `<p class="cmeta" style="margin:10px 0 0">${esc(b.a)} am ${fmt(b.d)}: keine Rechnung nötig${b.x.nr ? ' (' + esc(b.x.nr) + ')' : ''}. <button class="re-link" data-akz="${esc(b.id)}">Rückgängig</button></p>`).join('')}
     </div>`;
     el.querySelector('#akReNeu').onclick = () => bearbeiten({ kid: c.id });

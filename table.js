@@ -1,5 +1,5 @@
 // Kundenkartei als Tabelle: Spaltenüberschriften zum Sortieren, Filter, Zähler und CSV-Export.
-// Umschalter „Karten | Tabelle“ oben in der Kundenkartei.
+// Umschalter „Karten | Tabelle | Behandlungen“ (behandlungen.js) oben in der Kundenkartei.
 (function () {
   const FCC = window.FCC = window.FCC || {};
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -125,8 +125,10 @@
     const main = document.getElementById('main');
     if (!main) return;
     main.classList.toggle('table-mode', m === 'tabelle');
+    main.classList.toggle('beh-mode', m === 'behandlungen');
     main.querySelectorAll('.ktoggle button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
     if (m === 'tabelle') renderTable();
+    if (m === 'behandlungen' && FCC.behandlungenListe) FCC.behandlungenListe();
   }
 
   function setup() {
@@ -134,11 +136,14 @@
     if (!main || document.getElementById('tableView')) return;
     const bar = document.createElement('div');
     bar.className = 'ktoggle';
-    bar.innerHTML = '<span class="label">Ansicht</span><div class="seg" role="group" aria-label="Ansicht der Kundenkartei"><button type="button" data-mode="karten">Karten</button><button type="button" data-mode="tabelle">Tabelle</button></div>';
+    bar.innerHTML = '<span class="label">Ansicht</span><div class="seg" role="group" aria-label="Ansicht der Kundenkartei"><button type="button" data-mode="karten">Karten</button><button type="button" data-mode="tabelle">Tabelle</button><button type="button" data-mode="behandlungen">Behandlungen</button></div>';
     main.prepend(bar);
     const tv = document.createElement('section');
     tv.id = 'tableView';
     main.append(tv);
+    const bv = document.createElement('section');
+    bv.id = 'behView';
+    main.append(bv);
     bar.querySelectorAll('button').forEach(b => { b.onclick = () => setMode(b.dataset.mode); });
     setMode(mode);
 
@@ -147,7 +152,9 @@
     if (openC) FCC.openCustomer = id => { setMode('karten'); return openC(id); };
     if (openL) FCC.openList = (...a) => { setMode('karten'); openL(...a); };
   }
-  FCC.refreshTable = () => { if (mode === 'tabelle') renderTable(); };
+  FCC.refreshTable = () => { if (mode === 'tabelle') renderTable(); if (mode === 'behandlungen' && FCC.behandlungenListe) FCC.behandlungenListe(); };
+  // Von außen, z. B. aus dem Umsatz: Liste der Behandlungen gefiltert öffnen
+  FCC.behandlungenOeffnen = f => { if (FCC.behandlungenFilter) FCC.behandlungenFilter(f); FCC.show('kartei'); setMode('behandlungen'); };
 
   const css = document.createElement('style');
   css.textContent = `

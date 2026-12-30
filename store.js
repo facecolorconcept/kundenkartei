@@ -47,7 +47,7 @@
       out.push(d.pigment1 && 'Pigment: ' + d.pigment1, d.charge1 && 'Charge: ' + d.charge1,
         d.pigment2 && 'Pigment: ' + d.pigment2, d.charge2 && 'Charge: ' + d.charge2,
         d.farbe && 'Farbe: ' + d.farbe, liste(d.technik).length && 'Technik: ' + liste(d.technik).join(', '),
-        x.notizen && 'Notiz ' + x.art + ': ' + x.notizen, x.naechstes && 'Nächstes Mal: ' + x.naechstes);
+        x.tfp && 'TFP-Model: ' + x.art, x.notizen && 'Notiz ' + x.art + ': ' + x.notizen, x.naechstes && 'Nächstes Mal: ' + x.naechstes);
     });
     return out.filter(Boolean).map(s => String(s).slice(0, 200));
   }
@@ -58,7 +58,7 @@
     const o = { m: d.dauer, l1: d.lotion1, l2: d.lotion2, pad: [d.padL, d.padR].filter(Boolean).join(' / '),
       ws: [...new Set(liste((a.staerke || {}).L).concat(liste((a.staerke || {}).R)))].join(', '),
       hb: j(d.haut), te: j(d.technik), au: j(d.aufnahme), re: j(d.reaktion), er: j(liste(d.biegung).concat(liste(d.ergebnis))), ab: d.abgeheilt,
-      pr: d.preis, ch: [d.charge1, d.charge2].filter(Boolean).join(', ') };
+      pr: x.tfp ? '' : d.preis, wt: x.tfp ? d.preis : '', ch: [d.charge1, d.charge2].filter(Boolean).join(', ') };
     Object.keys(o).forEach(k => { if (!o[k]) delete o[k]; });
     return o;
   }
@@ -74,7 +74,7 @@
       // Kurzfassung für die Übersicht
       fragebogen: c.fragebogen || '', erstellt: c.erstellt || '',
       b: (c.behandlungen || []).map(x => ({ d: x.datum, a: x.art, t: liste((x.daten || {}).termin).join(', '), id: x.id,
-        z: (x.daten || {}).zufrieden || '', p: auffaellig(x.daten || {}), n: x.nachgefasst || '',
+        ...(x.tfp ? { tfp: 1 } : {}), z: (x.daten || {}).zufrieden || '', p: auffaellig(x.daten || {}), n: x.nachgefasst || '',
         nx: String(x.naechstes || '').slice(0, 300), r: kurzBogen(x) })),
       hk: liste(c.herkunft), bw: c.bewertung || {},
       // Einwilligungen in Kurzform (1 = ja, 0 = nein, fehlt = unbekannt) für Filter und Erinnerungs-Mails

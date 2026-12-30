@@ -59,7 +59,7 @@
       'Beim Speichern trägt die Kartei die Kundin auch in <b>Google Kontakte</b> ein (Label „Facecolorconcept“). Gesundheitsdaten landen dort nie.',
       'Kontakte, die du in Google Kontakte mit dem Label „Facecolorconcept“ anlegst, erscheinen in der Liste als <b>Kontakt</b>. Öffnen und speichern macht daraus eine Akte.',
       '<b>Suche oben</b>: Name, Telefon, Pigment, Charge oder Notiz eintippen. Am Laptop springt die Taste „/“ in die Suche.',
-      'In der Kartei schaltest du oben zwischen <b>Karten</b> und <b>Tabelle</b>. In der Tabelle sortierst du per Tipp auf die Überschrift und filterst über die Felder darüber.',
+      'In der Kartei schaltest du oben zwischen <b>Karten</b>, <b>Tabelle</b> und <b>Behandlungen</b>. In der Tabelle sortierst du per Tipp auf die Überschrift und filterst über die Felder darüber.',
       '<b>CSV exportieren</b> in der Tabelle: lädt eine Liste für Excel oder Numbers herunter, ohne Gesundheitsdaten.',
       'Bei <b>Instagram</b> reicht der Name, zum Beispiel @laura.beauty. In der Akte wird er zum Link auf ihr Profil, und die Suche findet sie auch darüber.'
     ] },
@@ -70,12 +70,25 @@
       'Fülle die Abschnitte von oben nach unten aus. Antippen wählt aus, noch einmal antippen nimmt es zurück.',
       'Bei jeder Auswahl kannst du <b>mehrere Felder</b> antippen, zum Beispiel zwei Techniken oder Zupfen und Waxing. Nur bei Ja/Nein-Fragen und bei „Kundin zufrieden“ gilt eine Antwort. Tippst du „keine“ an, gehen die anderen Felder aus.',
       'Trag unter <b>Kundin zufrieden</b> ja, teils oder nein ein. Das erscheint in der Übersicht.',
-      'Trag oben den <b>Preis in €</b> ein. Daraus rechnet der Bereich Umsatz.',
+      'Trag oben den <b>Preis in €</b> ein. Daraus rechnet der Bereich Umsatz. Bei einem Model ohne Bezahlung tippst du darunter auf <b>TFP</b>.',
       'Beim <b>PMU</b> siehst du über den Feldern dein <b>Material</b> aus der Administration. Ein Tipp auf ein Pigment trägt Name, Charge und Haltbarkeit ein, der zweite Tipp füllt Pigment 2. Genauso bei Gerät und Nadel. Abgelaufene Pigmente stehen orange ganz hinten.',
       'Fotos machst du direkt im Bogen unter <b>Fotos</b>: „+ Foto“ bei Vorher oder Nachher.',
       'Tippe auf <b>Bogen speichern</b>. Danach bietet die Kartei die <b>Pflegehinweise per Mail</b> an und schlägt den passenden <b>Folgetermin</b> vor. Ein Tipp auf „Als Aufgabe anlegen“, fertig.',
       'Pflegehinweise später schicken: in der Akte bei <b>Beim letzten Mal</b> auf <b>Pflegehinweise senden</b>. Wurden sie schon geschickt, steht dort ein Haken.'
     ] },
+    { id: 'tfp', t: 'TFP und Datum ändern', k: 'Kostenlos gegen Fotos, Termine nachtragen', s: [
+      '<b>TFP</b> heißt „Time for Print“: Das Model bekommt die Behandlung kostenlos, du bekommst die Fotos. Tippe im Bogen oben bei <b>Abrechnung</b> auf <b>TFP (kostenlos gegen Fotos)</b>.',
+      'Eine TFP-Behandlung braucht keine Rechnung und zählt nicht im Umsatz. Im Nachweis für die Förderung steht sie als eigene Liste. Den <b>üblichen Preis</b> kannst du zur Info eintragen.',
+      'Der <b>TFP-Vertrag</b> steht in der Akte unter <b>Termin heute</b> als Link „Model-Termin?“. Ist er für heute unterschrieben, ist TFP im neuen Bogen schon ausgewählt. Beim PMU trägst du in der Einverständniserklärung als Vergütung 0 ein.',
+      '<b>Alten Termin nachtragen</b>: In der Akte den Bogen öffnen, oben das richtige <b>Datum</b> wählen, ausfüllen, speichern. Den Papierbogen lädst du unter <b>Dokumente</b> hoch und hebst das Original auf.',
+      '<b>Ein Datum ändern</b>: Kundenkartei, oben <b>Behandlungen</b>, auf das Datum tippen. Oder in der Akte den Bogen mit <b>Ansehen</b> öffnen.',
+      '<b>Mehrere auf einmal</b>: Behandlungen links ankreuzen, dann unten <b>Ändern</b>. Du siehst bei jeder, was vorher dort stand und was neu ist. Erst <b>Speichern</b> ändert etwas.'
+    ], faq: [
+      ['Warum ist ein Datum gesperrt?', 'Es gibt schon eine Rechnung dazu. Auf der Rechnung steht das Datum der Behandlung, beides muss zusammenpassen. Ist das Datum wirklich falsch, storniere die Rechnung, ändere das Datum und schreib eine neue. Gibt es nur einen Entwurf, lösche ihn zuerst.'],
+      ['Sieht man, dass ich etwas geändert habe?', 'Ja. Im Bogen steht, wann du was von welchem auf welchen Wert geändert hast. Das gehört zur Dokumentation und steht auch in der Datenauskunft.'],
+      ['Ändern sich unterschriebene Formulare mit?', 'Nein. Sie behalten Datum und Unterschrift. Lass auch nie nachträglich mit einem alten Datum unterschreiben.'],
+      ['Das Model zahlt einen Special-Preis. Ist das TFP?', 'Nein. Sobald Geld fließt, lässt du „Kundin bezahlt“ stehen und schreibst eine Rechnung.']
+    ], tipp: 'Ob du TFP-Behandlungen in der Steuer mit einem Wert ansetzen musst, klärst du einmal mit einer Steuerberatung. Die Kartei setzt keinen an.' },
     { id: 'formulare', t: 'Formulare und Unterschrift', k: 'Kundin füllt am iPad aus, PDF als Nachweis', s: [
       'Öffne die Akte. Ganz oben unter <b>Termin heute</b> tippst du auf die Behandlung, zum Beispiel <b>Lash Lift</b>. Bei Schritt <b>1 Formulare</b> siehst du, was nötig ist und was schon unterschrieben ist. Der TFP-Vertrag für Model-Termine steht als Link darunter.',
       'Tippe auf <b>Ausfüllen lassen</b>. Name, Telefon und E-Mail aus der Akte sind schon eingetragen.',
@@ -224,6 +237,7 @@
       'Tippe auf <b>PDF herunterladen</b>. Auf dem iPhone findest du es danach in der App <b>Dateien › Downloads</b>, am Computer im Ordner <b>Downloads</b>. Eine Kopie landet in Google Drive unter <b>Administration › Berichte</b>.',
       'Willst du das PDF direkt verschicken, tippe unten auf <b>PDF teilen</b> und wähle Mail oder WhatsApp.',
       'Druck das PDF aus oder öffne es am iPad und <b>unterschreibe</b> unten auf der letzten Seite.'
+      , 'Kostenlose Behandlungen an <b>TFP-Models</b> zählen in den Kennzahlen nicht mit. Sie stehen im PDF als eigene Liste.'
     ], tipp: 'Im Bericht stehen nur Datum, Kundin und Leistung. Gesundheitsdaten, Telefonnummern und Fotos sind nie darin. Preise stehen nur im Bereich Umsatz, nie im Nachweis.' },
     { id: 'auswertung', t: 'Meine Auswertung', k: 'Aus den eigenen Behandlungen lernen', s: [
       'Tippe auf <b>Bericht</b> und oben auf <b>Meine Auswertung</b>. „Nachweis“ bringt dich zurück zum Bericht für die Förderung.',
@@ -239,7 +253,7 @@
       'Die Zahlen kommen aus dem Feld <b>Preis in €</b> im Behandlungsbogen. Fehlt der Preis, zeigt die Kachel <b>Behandlungen ohne Preis</b>, wo du nachtragen kannst.',
       'Oben wählst du den <b>Zeitraum</b>. Die Kacheln zeigen Umsatz und Schnitt pro Behandlung, die Balken die letzten zwölf Monate.',
       '<b>Je Behandlung</b>: Ein Tipp auf eine Zeile filtert die Liste darunter. In der Liste sortierst du per Tipp auf die Überschrift, oben suchst du nach Namen.',
-      'Offene <b>Anzahlungen</b> aus dem Kalender stehen oben als Hinweis.'
+      'Offene <b>Anzahlungen</b> aus dem Kalender stehen oben als Hinweis. <b>TFP-Behandlungen</b> zählen nicht im Umsatz und stehen in einer eigenen Zeile.'
     ], tipp: 'Die Übersicht rechnet mit den Preisen aus den Bögen. Was wirklich bezahlt wurde, steht im Bereich Rechnungen unter „Für die Steuer“.' },
     { id: 'rechnungen', t: 'Rechnungen', k: 'Schreiben, senden, Zahlung abhaken', s: [
       '<b>Am schnellsten aus der Akte</b>: Nach dem Speichern des Bogens steht in der Akte unter <b>Rechnungen</b> „hat noch keine Rechnung“. Ein Tipp auf <b>Rechnung schreiben</b>, und Kundin, Leistung, Datum und Preis aus dem Bogen sind schon drin.',

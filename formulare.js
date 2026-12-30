@@ -231,6 +231,38 @@
       ] }]
     },
 
+    // TFP für Permanent Make-up: eigenes Formular, damit schon unterschriebene TFP-Verträge (Lash/Brow) unverändert bleiben.
+    // Entwurf vom 30.12.2026, anwaltlich noch nicht geprüft.
+    'tfp-pmu': {
+      id: 'tfp-pmu', titel: 'TFP-Vereinbarung Permanent Make-up', kurz: 'TFP-Vertrag PMU (Model)', du: true, optional: true, tfp: true, ab18: true,
+      unter: 'kostenlose Behandlung gegen Fotos und Videos', fuer: ['PMU'],
+      rollen: { kundin: 'Model', studio: 'Studio' },
+      teile: [{ id: 'vertrag', h: 'Vertrag', wann: 'nur bei Model-Terminen', sign: ['kundin', 'studio'], seiten: [
+        { h: 'Vertragspartner', items: [
+          { t: 'info', text: `## Studio\n${S.voll}\n${S.adr}\n${S.tel} · ${S.mail}\n\n## und Model` },
+          ...felder('vorname', 'nachname', 'strasse', 'plz', 'ort', 'geburtsdatum', 'telefon', 'email')] },
+        { h: '§ 1 Worum es geht', items: [
+          { t: 'feld', k: 'tfpDatum', l: 'Datum der Behandlung', typ: 'date', req: 1, half: 1, studio: 1, dflt: () => heute() },
+          { t: 'wahl', k: 'tfpBereich', l: 'Bereich', o: ['Augenbrauen', 'Lippen'], multi: 1, req: 1, studio: 1 },
+          { t: 'wahl', k: 'tfpOrt', l: 'Ort', o: [['studio', 'Im Studio'], ['kurs', 'In einem Kurs']], req: 1, studio: 1, dflt: () => 'studio' },
+          { t: 'feld', k: 'tfpKurs', l: 'Kurs und Adresse', req: 1, studio: 1, show: w => w.tfpOrt === 'kurs' },
+          { t: 'info', text: '1. Das Studio führt am {tfpDatum} ein Permanent Make-up am Model durch.\n2. Die Behandlung ist für das Model kostenlos. Die Vergütung in Ziffer 1 der Einverständniserklärung Permanent Make-up beträgt 0 EUR.\n3. Im Gegenzug darf das Studio Fotos und Videos nach § 3 machen und zeigen. Geld fließt auf keiner Seite (TFP = Time for Print).\n4. Eine Nachbehandlung ist nur kostenlos, wenn das vorher vereinbart wurde.' },
+          { t: 'wahl', k: 'tfpNach', l: 'Nachbehandlung', o: [['ja', 'Eine Nachbehandlung ist kostenlos dabei', 'kostenlos dabei'], ['nein', 'Eine Nachbehandlung ist nicht dabei', 'nicht dabei']], req: 1, studio: 1 }] },
+        { h: '§ 2 Behandlung und Gesundheit', items: [
+          { t: 'info', text: `1. ${S.inh} ist beim Permanent Make-up noch in der Ausbildung und übt mit Models. Das Ergebnis kann deshalb von dem einer langjährig erfahrenen Behandlerin abweichen.\n2. Permanent Make-up verletzt die Haut und bleibt über längere Zeit sichtbar. Es lässt sich nicht einfach abwaschen.\n3. Vor der Behandlung füllt das Model die Einverständniserklärung Permanent Make-up mit den Gesundheitsfragen aus. Ohne sie findet keine Behandlung statt.\n4. Das Model ist mindestens 18 Jahre alt.\n5. Das Model kann die Behandlung jederzeit abbrechen.` },
+          { t: 'ok', k: 'mitwirkung', l: 'Ich habe das gelesen und weiß, dass ich an einer Übungsbehandlung teilnehme.', req: 1 }] },
+        { h: '§ 3 Fotos und Videos', items: [
+          { t: 'wahl', k: 'tfpZeigen', l: 'Was darf zu sehen sein?', req: 1, o: [['nah', 'Nur Nahaufnahmen der behandelten Stelle', 'nur Nahaufnahmen'], ['gesicht', 'Auch mein ganzes Gesicht', 'auch das ganze Gesicht']] },
+          { t: 'wahl', k: 'tfpKanaele', l: 'Wo darf das Studio die Aufnahmen zeigen?', req: 1, multi: 1, o: ['Instagram, Facebook, TikTok', 'Website', 'Flyer und Mappe im Studio'] },
+          { t: 'info', text: 'Das Model bekommt die fertigen Fotos auf Wunsch kostenlos und darf sie privat und auf eigenen Social-Media-Seiten zeigen.' }] },
+        { h: '§ 4 Einwilligung und Widerruf', items: [
+          { t: 'info', text: `Du kannst deine Einwilligung in die Fotos und Videos jederzeit für die Zukunft widerrufen, ohne Gründe zu nennen. Eine kurze Nachricht an ${S.mail} genügt. Das Studio nimmt die Aufnahmen dann von seinen eigenen Seiten und verwendet sie nicht weiter. Was bis dahin gezeigt wurde, bleibt erlaubt. Bereits gedruckte Flyer und Kopien bei Dritten lassen sich nicht immer zurückholen.\n\nSocial-Media-Dienste können die Aufnahmen auch außerhalb der EU speichern.` },
+          { t: 'ok', k: 'einwilligungAkte', l: 'Ich willige ein, dass Fotos der Behandlung in meiner Akte gespeichert werden.', req: 1 },
+          { t: 'ok', k: 'einwilligung', l: 'Ich willige ein, dass das Studio Fotos und Videos so zeigt, wie ich es in § 3 angekreuzt habe.', req: 1 }] },
+        { h: '§ 5 Haftung · § 6 Schluss', items: [{ t: 'info', text: '## § 5 Haftung\nEs gelten die Regeln unter „Gewährleistung“ in der Einverständniserklärung Permanent Make-up. Dass die Behandlung kostenlos ist, schränkt die Rechte des Models bei Verletzungen von Körper oder Gesundheit nicht ein.\n\n## § 6 Schluss\nÄnderungen werden schriftlich festgehalten. Ist eine Regel unwirksam, gilt der Rest weiter.' }] }
+      ] }]
+    },
+
     // Kurz-Check bei Folgeterminen: statt des ganzen Fragebogens nur „Hat sich etwas geändert?“
     // Bei Ja bittet die Kartei, den ausführlichen Bogen neu ausfüllen zu lassen.
     kurzcheck: {
@@ -418,6 +450,8 @@
       }
       if (rec.typ === 'waxing' && w.datenschutz) setze('daten', w.datenschutz === 'ja', def.kurz, tag);
       if (rec.typ === 'tfp' && w.einwilligung) { setze('foto', true, def.kurz, tag); setze('web', true, def.kurz, tag); }
+      // Hat sie am selben Tag im PMU-Formular „keine Werbung“ angekreuzt, gilt das Nein, bis es geklärt ist
+      if (rec.typ === 'tfp-pmu' && w.einwilligung) { setze('foto', true, def.kurz, tag); const o = out.web; if (!(o.v === false && o.datum === tag)) setze('web', true, def.kurz, tag); }
       if (rec.typ === 'service' && w.erinnerung) { setze('daten', true, def.kurz, tag); setze('mail', w.erinnerung === 'ja', def.kurz, tag); }
       if (rec.typ === 'angebote' && w.angebote) { setze('daten', true, def.kurz, tag); setze('news', w.angebote === 'ja', def.kurz, tag); }
     });
@@ -432,6 +466,16 @@
     .sort((a, b) => ersteUnterschrift(b).localeCompare(ersteUnterschrift(a)))[0];
   const kurzcheckHeute = c => (c.formulare || []).filter(r => r.typ === 'kurzcheck' && istFertig(r) && ersteUnterschrift(r).slice(0, 10) === heute())
     .sort((a, b) => ersteUnterschrift(b).localeCompare(ersteUnterschrift(a)))[0];
+
+  // TFP: unterschriebener Vertrag für genau diesen Tag und diese Behandlung
+  const TFP_FELD = { 'Lash Lift': 'tfpLash', 'Brow Lift': 'tfpBrow' };
+  FCC.tfpVertrag = (c, art, datum) => (c.formulare || []).find(r => (r.typ === 'tfp-pmu' ? art === 'PMU' : r.typ === 'tfp' && TFP_FELD[art] && (r.werte || {})[TFP_FELD[art]] === 'ja') && istFertig(r) && (r.werte || {}).tfpDatum === datum) || null;
+  FCC.tfpHinweis = (c, art, datum) => {
+    const r = FCC.tfpVertrag(c, art, datum); const def = defsFuer(art).find(d => d.id === 'tfp' || d.id === 'tfp-pmu');
+    if (r) return `<p class="fo-st ok" style="margin:8px 0 0">✓ TFP-Vertrag unterschrieben am ${esc(fmt(letzteUnterschrift(r)))}</p>`;
+    if (!def) return '<p class="cmeta" style="margin:8px 0 0">Für diese Behandlung gibt es in der Kartei keinen TFP-Vertrag.</p>';
+    return `<div class="banner fo-banner"><span>${datum === heute() ? 'TFP-Vertrag für heute fehlt.' : 'Kein digitaler TFP-Vertrag für diesen Tag. Auf Papier unterschrieben? Dann lade ihn in der Akte unter Dokumente hoch.'}</span>${datum === heute() ? `<button type="button" class="btn small" data-fostart="${esc(def.id)}">Ausfüllen lassen</button>` : ''}</div>`;
+  };
 
   // Hinweiszeile oben im Behandlungsbogen
   FCC.formBanner = (c, art) => {
@@ -781,14 +825,14 @@
     s.status = 'speichert'; zeichne();
     const { c, def, rec, teil, w } = s;
     try {
-      const vorher = clone({ formulare: c.formulare || [], dokumente: c.dokumente || [], f: pick(c) });
+      const vorher = clone({ formulare: c.formulare || [], dokumente: c.dokumente || [], f: pick(c), w: c.widerrufe });
       rec.werte = clone(w);
       rec.teile[teil.id] = { sig: clone(s.sig), fertig: jetzt() };
       rec.teile[teil.id].hash = await sha(inhaltBis(rec, teil.id));
       if (!c.formulare.includes(rec)) { const i = c.formulare.findIndex(x => x.id === rec.id); if (i >= 0) c.formulare[i] = rec; else c.formulare.push(rec); }
-      uebernehmen(c, def, rec.werte);
-      try { await Store.save(c); }
-      catch (e) { c.formulare = vorher.formulare; c.dokumente = vorher.dokumente; Object.assign(c, vorher.f); rec.teile[teil.id] = undefined; delete rec.teile[teil.id]; throw e; }
+      // Scheitert die Übernahme oder das Speichern, ist die Akte danach wieder wie vorher
+      try { uebernehmen(c, def, rec.werte); await Store.save(c); }
+      catch (e) { if (vorher.w) c.widerrufe = vorher.w; c.formulare = vorher.formulare; c.dokumente = vorher.dokumente; Object.assign(c, vorher.f); rec.teile[teil.id] = undefined; delete rec.teile[teil.id]; throw e; }
       s.pdfFehler = '';
       try { await pdfAblegen(c, rec); await Store.save(c); } catch (e) { s.pdfFehler = e.message || String(e); }
       s.status = 'ok';
@@ -811,7 +855,7 @@
     if (def.gesundheit && !(def.kurzcheck && w.geaendert === 'ja')) { const d = heute(); if (!c.fragebogen || c.fragebogen < d) c.fragebogen = d; }
     // Neue Einwilligung für Erinnerungen hebt einen früheren Widerruf auf
     if (def.service && w.erinnerung === 'ja' && c.widerrufe && c.widerrufe.mail) delete c.widerrufe.mail;
-    if (rec.typ === 'angebote' && w.angebote === 'ja' && c.widerrufe && c.widerrufe.news) delete c.widerrufe.news;
+    if (def.id === 'angebote' && w.angebote === 'ja' && c.widerrufe && c.widerrufe.news) delete c.widerrufe.news;
   }
 
   // ---------- Ansehen (nur lesen) ----------

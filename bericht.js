@@ -54,20 +54,20 @@
   function daten() {
     const [von, bis] = zeitraum();
     const alle = (window.Store && Store.list ? Store.list(true) : []).filter(e => !e.nurKontakt && (e.b || []).length);
-    const rows = [];
+    const rows = [], tfp = []; // TFP-Models (kostenlos gegen Fotos) laufen getrennt und zählen in keiner Kennzahl
     let erstesDatum = '';
     alle.forEach(e => {
       const sortiert = [...e.b].filter(b => b.d).sort((a, b) => a.d.localeCompare(b.d));
-      const erste = sortiert[0];
+      const erste = sortiert.find(b => !b.tfp);
       sortiert.forEach(b => {
         if (!erstesDatum || b.d < erstesDatum) erstesDatum = b.d;
         if ((von && b.d < von) || b.d > bis) return;
         if (st.arts.length && !st.arts.includes(b.a)) return;
-        rows.push({ d: b.d, a: b.a || '–', e, erst: b === erste, id: e.id + '|' + (b.id || b.d) });
+        (b.tfp ? tfp : rows).push({ d: b.d, a: b.a || '–', e, tfp: !!b.tfp, erst: b === erste, id: e.id + '|' + (b.id || b.d) });
       });
     });
     const sichtbar = rows.filter(r => !st.aus.includes(r.e.id));
-    return { rows: sichtbar, alleImZeitraum: rows, von: von || erstesDatum, bis, erstesDatum };
+    return { rows: sichtbar, tfp: tfp.filter(r => !st.aus.includes(r.e.id)), alleImZeitraum: [...rows, ...tfp], von: von || erstesDatum, bis, erstesDatum };
   }
 
   function auswertung(rows) {
@@ -121,7 +121,7 @@
     { k: 'datum', t: 'Datum', v: r => r.d },
     { k: 'name', t: 'Kundin', v: r => nameAnzeige(r.e) },
     { k: 'art', t: 'Leistung', v: r => r.a },
-    { k: 'besuch', t: 'Besuch', v: r => r.erst ? 'Erstbesuch' : 'Folgetermin' }
+    { k: 'besuch', t: 'Besuch', v: r => r.tfp ? 'TFP-Model' : r.erst ? 'Erstbesuch' : 'Folgetermin' }
   ];
   const SPK = [
     { k: 'name', t: 'Kundin', v: k => nameAnzeige(k.e) },
@@ -147,7 +147,10 @@
     const D = daten();
     const aw = auswertung(D.rows);
     const [, , zrName] = zeitraum();
-    const G = gefiltert(D.rows, aw);
+    if (st.filter && st.filter.typ === 'tfp' && !D.tfp.length) st.filter = null;
+    const G = st.filter && st.filter.typ === 'tfp' ? { rows: D.tfp, kund: auswertung(D.tfp).kundinnen } : gefiltert(D.rows, aw);
+    const leer = !D.rows.length && !D.tfp.length;
+    const tfpModels = new Set(D.tfp.map(r => r.e.id)).size;
     const sicht = st.sicht;
     const cols = sicht === 'kundinnen' ? SPK : SPB;
     if (!cols.some(c => c.k === st.sort)) { st.sort = cols[0].k; st.dir = sicht === 'kundinnen' ? 1 : 1; }
@@ -165,7 +168,7 @@
       <div class="row between hello">
         <div><div class="row" style="gap:8px"><h1>Bericht</h1><button class="qhelp" data-hilfe="bericht" aria-label="Hilfe zum Bericht" title="Hilfe">?</button></div>
         <p>Kundinnen und Behandlungen auswerten, zum Beispiel als Nachweis für die Förderung.</p></div>
-        <button class="btn" id="b-pdf" ${D.rows.length ? '' : 'disabled'}>PDF herunterladen</button>
+        <button class="btn" id="b-pdf" ${!leer ? '' : 'disabled'}>PDF herunterladen</button>
       </div>
 
       <div class="panel card">
@@ -194,6 +197,8 @@
         <button class="panel kpi tap" data-f="wieder"><b>${aw.wieder}</b><span>kamen wieder</span></button>
       </div>
 
+      ${D.tfp.length ? `<div class="banner" style="margin-top:0"><span><b>${D.tfp.length} TFP-${D.tfp.length === 1 ? 'Behandlung' : 'Behandlungen'}</b> an ${tfpModels} ${tfpModels === 1 ? 'Model' : 'Models'}, kostenlos gegen Fotos. Zählt oben nicht mit und steht im PDF als eigene Liste.</span><button type="button" class="btn ghost small" data-f="tfp">Ansehen</button></div>` : ''}
+
       <div class="dgrid">
         <div class="panel card">
           <div class="row between"><h2>Je Leistung</h2><span class="label">Behandlungen · Kundinnen</span></div>
@@ -221,7 +226,7 @@
           <thead><tr>${cols.map(c => `<th aria-sort="${st.sort === c.k ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button data-sort="${c.k}">${esc(c.t)}${st.sort === c.k ? (st.dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead>
           <tbody>${liste.length ? liste.map(x => sicht === 'kundinnen'
             ? `<tr data-id="${esc(x.e.id)}" tabindex="0"><td><b>${esc(nameAnzeige(x.e))}</b></td><td class="num">${x.n}</td><td>${esc([...x.arts].join(', '))}</td><td class="num">${esc(fmt(x.von))}</td><td class="num">${esc(fmt(x.bis))}</td><td>${x.erst ? '<span class="pill ok">neu</span>' : ''}</td></tr>`
-            : `<tr data-id="${esc(x.e.id)}" tabindex="0"><td class="num">${esc(fmt(x.d))}</td><td><b>${esc(nameAnzeige(x.e))}</b></td><td>${esc(x.a)}</td><td>${x.erst ? '<span class="pill ok">Erstbesuch</span>' : 'Folgetermin'}</td></tr>`).join('')
+            : `<tr data-id="${esc(x.e.id)}" tabindex="0"><td class="num">${esc(fmt(x.d))}</td><td><b>${esc(nameAnzeige(x.e))}</b></td><td>${esc(x.a)}</td><td>${x.tfp ? '<span class="pill">TFP-Model</span>' : x.erst ? '<span class="pill ok">Erstbesuch</span>' : 'Folgetermin'}</td></tr>`).join('')
             : `<tr><td colspan="${cols.length}" class="empty">Keine Einträge.</td></tr>`}</tbody>
         </table></div>
       </div>
@@ -230,7 +235,7 @@
         <h2>PDF</h2>
         <p class="cmeta" style="margin-top:6px">Das PDF enthält Zeitraum, Kennzahlen, die Aufteilung nach Leistung und Monat, die Liste aller Behandlungen und eine Zeile für deine Unterschrift. Gesundheitsdaten, Telefonnummern und Fotos stehen nie darin. Filter aus dem Antippen gelten nur für die Liste hier, nicht für das PDF.</p>
         ${Store.mode === 'drive' ? `<label class="row" style="gap:8px;margin-top:10px"><input type="checkbox" id="b-drive" ${st.drive ? 'checked' : ''}> Kopie in Google Drive ablegen (Ordner Administration › Berichte)</label>` : ''}
-        <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn" id="b-pdf2" ${D.rows.length ? '' : 'disabled'}>PDF herunterladen</button>${navigator.canShare ? `<button class="btn ghost" id="b-share" ${D.rows.length ? '' : 'disabled'}>PDF teilen (Mail, WhatsApp …)</button>` : ''}</div>
+        <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn" id="b-pdf2" ${!leer ? '' : 'disabled'}>PDF herunterladen</button>${navigator.canShare ? `<button class="btn ghost" id="b-share" ${!leer ? '' : 'disabled'}>PDF teilen (Mail, WhatsApp …)</button>` : ''}</div>
         <p class="cmeta" style="margin-top:8px">Heruntergeladen findest du das PDF auf dem iPhone in der App <b>Dateien › Downloads</b>, am Computer im Ordner <b>Downloads</b>.${Store.mode === 'drive' ? ' Mit Häkchen oben liegt zusätzlich eine Kopie in Google Drive.' : ''}</p>
       </div>`;
 
@@ -249,6 +254,7 @@
       const f = b.dataset.f;
       if (f === 'kundinnen') { st.filter = null; st.sicht = 'kundinnen'; }
       else if (f === 'alle') { st.filter = null; st.sicht = 'behandlungen'; }
+      else if (f === 'tfp') { st.filter = { typ: 'tfp', text: 'TFP-Behandlungen' }; st.sicht = 'behandlungen'; }
       else if (f === 'neu') { st.filter = { typ: 'neu', text: 'Neukundinnen' }; st.sicht = 'kundinnen'; }
       else if (f === 'wieder') { st.filter = { typ: 'wieder', text: 'Kundinnen, die wiederkamen' }; st.sicht = 'kundinnen'; }
       else if (f.startsWith('art:')) { const a = f.slice(4); st.filter = { typ: 'art', wert: a, text: a }; st.sicht = 'behandlungen'; }
@@ -357,7 +363,7 @@
       txt(L + 14 + i * kw, y - 26, String(n), 22, true, ROSE); txt(L + 14 + i * kw, y - 42, t, 9, false, GRAU);
     });
     y -= 60;
-    absatz('Neukundin: erste Behandlung bei Facecolorconcept im Zeitraum. Kam wieder: mindestens ein Folgetermin im Zeitraum.', 8.5, false, GRAU, 0);
+    absatz('Neukundin: erste Behandlung bei Facecolorconcept im Zeitraum. Kam wieder: mindestens ein Folgetermin im Zeitraum.' + (D.tfp.length ? ' Kostenlose Behandlungen an TFP-Models (gegen Fotos) sind hier nicht mitgezählt und stehen in einer eigenen Liste.' : ''), 8.5, false, GRAU, 0);
 
     ueberschrift('Behandlungen je Leistung');
     tabelle([{ t: 'Leistung', w: 250, fett: true }, { t: 'Behandlungen', w: 120, rechts: true }, { t: 'Kundinnen', w: R - L - 370, rechts: true }],
@@ -367,10 +373,16 @@
     tabelle([{ t: 'Monat', w: 190, fett: true }, { t: 'Behandlungen', w: 105, rechts: true }, { t: 'Kundinnen', w: 100, rechts: true }, { t: 'davon neu', w: R - L - 395, rechts: true }],
       aw.monate.map(m => [monatLang(m.k), String(m.n), String(m.kund), String(m.neu)]));
 
-    ueberschrift('Alle Behandlungen im Zeitraum');
+    ueberschrift(D.tfp.length ? 'Behandlungen im Zeitraum (ohne TFP-Models)' : 'Alle Behandlungen im Zeitraum');
     const liste = [...D.rows].sort((a, b) => a.d.localeCompare(b.d) || nameVoll(a.e).localeCompare(nameVoll(b.e), 'de'));
     tabelle([{ t: 'Nr.', w: 40, rechts: true }, { t: 'Datum', w: 80 }, { t: 'Kundin', w: 175, fett: true }, { t: 'Leistung', w: 110 }, { t: 'Besuch', w: R - L - 405 }],
       liste.map((r, i) => [String(i + 1), fmt(r.d), nameAnzeige(r.e), r.a, r.erst ? 'Erstbesuch' : 'Folgetermin']));
+
+    if (D.tfp.length) {
+      ueberschrift('TFP-Models: kostenlose Behandlungen gegen Fotos');
+      tabelle([{ t: 'Nr.', w: 40, rechts: true }, { t: 'Datum', w: 80 }, { t: 'Model', w: 175, fett: true }, { t: 'Leistung', w: R - L - 295 }],
+        [...D.tfp].sort((a, b) => a.d.localeCompare(b.d)).map((r, i) => [String(i + 1), fmt(r.d), nameAnzeige(r.e), r.a]));
+    }
 
     // Hinweise und Unterschrift
     y -= 10;
